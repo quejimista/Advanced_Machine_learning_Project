@@ -1,0 +1,55 @@
+<?xml version="1.0" ?>
+<annotation>
+	<folder>Z:\PASCAL\repro_10k_filter\VOC2012</folder>
+	<filename>13ec2816-bb42-4ae2-8bb4-cee722527b8f\19232485.tiff</filename>
+	<source>
+		<database>NGV Postgres sim_annotations</database>
+		<annotation>Grand Theft Auto V</annotation>
+		<image>Grand Theft Auto V</image>
+	</source>
+	<size>
+		<width>1914</width>
+		<height>1052</height>
+		<depth>3</depth>
+	</size>
+	<segmented>0</segmented>
+	<object>
+		<name>car</name>
+		<truncated>0</truncated>
+		<occluded>0.20463711023330688</occluded>
+		<pose>Unspecified</pose>
+		<difficult>0</difficult>
+		<bndbox>
+			<xmin>973</xmin>
+			<ymin>416</ymin>
+			<xmax>1069</xmax>
+			<ymax>478</ymax>
+		</bndbox>
+	</object>
+	<object>
+		<name>car</name>
+		<truncated>0</truncated>
+		<occluded>0.2426694631576538</occluded>
+		<pose>Unspecified</pose>
+		<difficult>0</difficult>
+		<bndbox>
+			<xmin>50</xmin>
+			<ymin>385</ymin>
+			<xmax>197</xmax>
+			<ymax>443</ymax>
+		</bndbox>
+	</object>
+	<object>
+		<name>car</name>
+		<truncated>0</truncated>
+		<occluded>0.24675971269607544</occluded>
+		<pose>Unspecified</pose>
+		<difficult>0</difficult>
+		<bndbox>
+			<xmin>442</xmin>
+			<ymin>395</ymin>
+			<xmax>544</xmax>
+			<ymax>454</ymax>
+		</bndbox>
+	</object>
+</annotation>
