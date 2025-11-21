@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 from torch.utils.data import Dataset, DataLoader
 import torchvision.transforms as T
+import matplotlib.pyplot as plt
 
 
 #in case we need to read the xml file in the future, for object detection
@@ -26,7 +27,6 @@ def parse_voc_xml(xml_path):
         labels.append(name) #append label name ex: car, person, etc.
     return boxes, labels
 #Ex output: boxes = [[xmin, ymin, xmax, ymax], [xmin, ymin, xmax, ymax]], labels = ['car', 'car']
-
 
 class SegmentationDataset(Dataset):
     def __init__(self, images_dir, masks_dir, transform=None):
@@ -61,49 +61,27 @@ class SegmentationDataset(Dataset):
 
         return image, mask
     
+    def visualize_samples(loader, num_samples=4):
+        #shows images and mask from a dataloader
+        for i, (images, masks) in enumerate(loader):
+            for j in range(images.size(0)):  #iterate batch
+                img_np = images[j].permute(1,2,0).numpy()  # CxHxW -> HxWxC [3, 256, 256] -> [256, 256, 3]
+                mask_np = masks[j].squeeze().numpy()       # 1xHxW -> HxW [1, 256, 256] -> [256, 256]
+                
+                plt.figure(figsize=(8,4))
+                plt.subplot(1,2,1)
+                plt.imshow(img_np)
+                plt.title("Image")
+                plt.axis('off')
+                
+                plt.subplot(1,2,2)
+                plt.imshow(mask_np, cmap='gray')
+                plt.title("Mask")
+                plt.axis('off')
+                
+                plt.show()
+                
+                if i*loader.batch_size + j + 1 >= num_samples:
+                    return
+    
 
-#add/modify later if needed
-transform = T.Compose([
-    T.Resize((256, 256)), #resize to 256x256
-    T.ToTensor()
-])
-
-dataset = SegmentationDataset(
-    images_dir='datasets/images',
-    masks_dir='datasets/repro_10k_segmentations/VOC2012/SegmentationObject',
-    transform=transform
-)
-
-loader = DataLoader(dataset, batch_size=8, shuffle=True)
-print(f"Total images in dataset: {len(dataset)}")
-
-for images, masks in loader:
-    print(images.shape, masks.shape) #should be images:(batch_size, 3, 256, 256), mask:(batch_size, 1, 256, 256)
-    break
-
-import matplotlib.pyplot as plt
-
-def visualize_samples(loader, num_samples=4):
-    #shows images and mask from a dataloader
-    for i, (images, masks) in enumerate(loader):
-        for j in range(images.size(0)):  #iterate batch
-            img_np = images[j].permute(1,2,0).numpy()  # CxHxW -> HxWxC [3, 256, 256] -> [256, 256, 3]
-            mask_np = masks[j].squeeze().numpy()       # 1xHxW -> HxW [1, 256, 256] -> [256, 256]
-            
-            plt.figure(figsize=(8,4))
-            plt.subplot(1,2,1)
-            plt.imshow(img_np)
-            plt.title("Image")
-            plt.axis('off')
-            
-            plt.subplot(1,2,2)
-            plt.imshow(mask_np, cmap='gray')
-            plt.title("Mask")
-            plt.axis('off')
-            
-            plt.show()
-            
-            if i*loader.batch_size + j + 1 >= num_samples:
-                return
-            
-visualize_samples(loader, num_samples=4)
