@@ -1,0 +1,15 @@
+{"time":"2025-11-22T18:33:01.947213592+01:00","level":"INFO","msg":"stream: starting","core version":"0.19.8","symlink path":"/home/agomezg/Desktop/Advanced_Machine_learning_Project/wandb/run-20251122_183301-5hiynjwf/logs/debug-core.log"}
+{"time":"2025-11-22T18:33:02.056404566+01:00","level":"INFO","msg":"created new stream","id":"5hiynjwf"}
+{"time":"2025-11-22T18:33:02.05646416+01:00","level":"INFO","msg":"stream: started","id":"5hiynjwf"}
+{"time":"2025-11-22T18:33:02.056529454+01:00","level":"INFO","msg":"writer: Do: started","stream_id":"5hiynjwf"}
+{"time":"2025-11-22T18:33:02.056541567+01:00","level":"INFO","msg":"handler: started","stream_id":"5hiynjwf"}
+{"time":"2025-11-22T18:33:02.057435847+01:00","level":"INFO","msg":"sender: started","stream_id":"5hiynjwf"}
+{"time":"2025-11-22T18:33:03.590605199+01:00","level":"INFO","msg":"Starting system monitor"}
+{"time":"2025-11-22T18:38:02.956230989+01:00","level":"INFO","msg":"stream: closing","id":"5hiynjwf"}
+{"time":"2025-11-22T18:38:02.9575708+01:00","level":"INFO","msg":"Stopping system monitor"}
+{"time":"2025-11-22T18:38:02.961432212+01:00","level":"INFO","msg":"Stopped system monitor"}
+{"time":"2025-11-22T18:38:03.61165832+01:00","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-11-22T18:38:03.93990721+01:00","level":"INFO","msg":"handler: closed","stream_id":"5hiynjwf"}
+{"time":"2025-11-22T18:38:03.939956147+01:00","level":"INFO","msg":"writer: Close: closed","stream_id":"5hiynjwf"}
+{"time":"2025-11-22T18:38:03.940002968+01:00","level":"INFO","msg":"sender: closed","stream_id":"5hiynjwf"}
+{"time":"2025-11-22T18:38:03.940066644+01:00","level":"INFO","msg":"stream: closed","id":"5hiynjwf"}

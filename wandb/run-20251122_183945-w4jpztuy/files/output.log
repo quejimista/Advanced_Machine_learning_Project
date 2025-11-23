@@ -1,0 +1,47 @@
+Epoch 0/24
+----------
+train: bce: 0.131715, dice: 0.824271, loss: 0.477993
+val: bce: 0.108243, dice: 0.661733, loss: 0.384988
+saving best model
+Traceback (most recent call last):
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 619, in save
+    _save(obj, opened_zipfile, pickle_module, pickle_protocol, _disable_byteorder_record)
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 853, in _save
+    zip_file.write_record(name, storage.data_ptr(), num_bytes)
+RuntimeError: [enforce fail at inline_container.cc:588] . PytorchStreamWriter failed writing file data/18: file write failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/agomezg/Desktop/Advanced_Machine_learning_Project/main.py", line 39, in <module>
+    run_unet(train_loader=train_loader, val_loader=val_loader)
+  File "/home/agomezg/Desktop/Advanced_Machine_learning_Project/unet.py", line 287, in run_unet
+    model = train_model(model, train_loader, val_loader, optimizer_ft, exp_lr_scheduler, num_epochs=25)
+  File "/home/agomezg/Desktop/Advanced_Machine_learning_Project/unet.py", line 235, in train_model
+    torch.save(best_model_wts, "best_model.pth")
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 618, in save
+    with _open_zipfile_writer(f) as opened_zipfile:
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 466, in __exit__
+    self.file_like.write_end_of_file()
+RuntimeError: [enforce fail at inline_container.cc:424] . unexpected pos 35415296 vs 35415184
+Traceback (most recent call last):
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 619, in save
+    _save(obj, opened_zipfile, pickle_module, pickle_protocol, _disable_byteorder_record)
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 853, in _save
+    zip_file.write_record(name, storage.data_ptr(), num_bytes)
+RuntimeError: [enforce fail at inline_container.cc:588] . PytorchStreamWriter failed writing file data/18: file write failed
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/agomezg/Desktop/Advanced_Machine_learning_Project/main.py", line 39, in <module>
+    run_unet(train_loader=train_loader, val_loader=val_loader)
+  File "/home/agomezg/Desktop/Advanced_Machine_learning_Project/unet.py", line 287, in run_unet
+    model = train_model(model, train_loader, val_loader, optimizer_ft, exp_lr_scheduler, num_epochs=25)
+  File "/home/agomezg/Desktop/Advanced_Machine_learning_Project/unet.py", line 235, in train_model
+    torch.save(best_model_wts, "best_model.pth")
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 618, in save
+    with _open_zipfile_writer(f) as opened_zipfile:
+  File "/home/agomezg/.local/lib/python3.10/site-packages/torch/serialization.py", line 466, in __exit__
+    self.file_like.write_end_of_file()
+RuntimeError: [enforce fail at inline_container.cc:424] . unexpected pos 35415296 vs 35415184

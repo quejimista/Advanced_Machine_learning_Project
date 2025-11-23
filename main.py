@@ -36,4 +36,4 @@ train_loader = DataLoader(train_dataset, batch_size=8, shuffle=True)
 val_loader   = DataLoader(val_dataset, batch_size=8, shuffle=False)
 
 
-run_unet(train_loader=train_loader, val_loader=val_loader)
+run_unet(train_loader=train_loader, val_loader=val_loader, epochs=50)

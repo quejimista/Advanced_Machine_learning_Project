@@ -1,0 +1,19 @@
+{"time":"2025-11-22T18:39:45.675724133+01:00","level":"INFO","msg":"stream: starting","core version":"0.19.8","symlink path":"/home/agomezg/Desktop/Advanced_Machine_learning_Project/wandb/run-20251122_183945-w4jpztuy/logs/debug-core.log"}
+{"time":"2025-11-22T18:39:45.781305141+01:00","level":"INFO","msg":"created new stream","id":"w4jpztuy"}
+{"time":"2025-11-22T18:39:45.781352691+01:00","level":"INFO","msg":"stream: started","id":"w4jpztuy"}
+{"time":"2025-11-22T18:39:45.781488627+01:00","level":"INFO","msg":"writer: Do: started","stream_id":"w4jpztuy"}
+{"time":"2025-11-22T18:39:45.781506884+01:00","level":"INFO","msg":"sender: started","stream_id":"w4jpztuy"}
+{"time":"2025-11-22T18:39:45.781565701+01:00","level":"INFO","msg":"handler: started","stream_id":"w4jpztuy"}
+{"time":"2025-11-22T18:39:46.164323164+01:00","level":"INFO","msg":"Starting system monitor"}
+{"time":"2025-11-22T18:47:31.733874982+01:00","level":"INFO","msg":"api: retrying error","error":"Post \"https://api.wandb.ai/files/advancedML_Project/sim10k_unet_segmentation/w4jpztuy/file_stream\": net/http: request canceled while waiting for connection (Client.Timeout exceeded while awaiting headers)"}
+{"time":"2025-11-22T18:50:41.552073598+01:00","level":"INFO","msg":"stream: closing","id":"w4jpztuy"}
+{"time":"2025-11-22T18:50:41.552126089+01:00","level":"INFO","msg":"Stopping system monitor"}
+{"time":"2025-11-22T18:50:41.553058375+01:00","level":"INFO","msg":"Stopped system monitor"}
+{"time":"2025-11-22T18:50:41.553435307+01:00","level":"ERROR","msg":"sender: failed to upload run summary: write /home/agomezg/Desktop/Advanced_Machine_learning_Project/wandb/run-20251122_183945-w4jpztuy/files/wandb-summary.json: no space left on device"}
+{"time":"2025-11-22T18:50:41.730550555+01:00","level":"ERROR","msg":"sender: failed to upload run config: write /home/agomezg/Desktop/Advanced_Machine_learning_Project/wandb/run-20251122_183945-w4jpztuy/files/config.yaml: no space left on device"}
+{"time":"2025-11-22T18:50:42.405592028+01:00","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-11-22T18:50:42.92099429+01:00","level":"INFO","msg":"handler: closed","stream_id":"w4jpztuy"}
+{"time":"2025-11-22T18:50:42.921040714+01:00","level":"INFO","msg":"writer: Close: closed","stream_id":"w4jpztuy"}
+{"time":"2025-11-22T18:50:42.921066425+01:00","level":"INFO","msg":"sender: closed","stream_id":"w4jpztuy"}
+{"time":"2025-11-22T18:50:42.921162945+01:00","level":"ERROR","msg":"writer: startStore: error closing store: store: failed closing writer: write /home/agomezg/Desktop/Advanced_Machine_learning_Project/wandb/run-20251122_183945-w4jpztuy/run-w4jpztuy.wandb: no space left on device"}
+{"time":"2025-11-22T18:50:42.921673704+01:00","level":"INFO","msg":"stream: closed","id":"w4jpztuy"}
