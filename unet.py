@@ -400,7 +400,7 @@ def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epoch
     return model
 
 
-def run_unet(train_loader, val_loader, epochs=25, lr=1e-4):
+def run_unet(train_loader, val_loader, model=None, epochs=25, lr=1e-4):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     num_class = 1
 
@@ -417,7 +417,12 @@ def run_unet(train_loader, val_loader, epochs=25, lr=1e-4):
         }
     )
 
-    model = UNet(num_class).to(device)
+    # If no model is passed, create a new one
+    if model is None:
+        model = UNet(num_class).to(device)
+    else:
+        model = model.to(device)
+
     optimizer = optim.Adam(filter(lambda p: p.requires_grad, model.parameters()), lr=lr)
     scheduler = lr_scheduler.StepLR(optimizer, step_size=20, gamma=0.1)
 
