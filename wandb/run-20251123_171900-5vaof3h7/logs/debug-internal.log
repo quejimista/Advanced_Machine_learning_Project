@@ -5,3 +5,15 @@
 {"time":"2025-11-23T17:19:00.469422557+01:00","level":"INFO","msg":"handler: started","stream_id":"5vaof3h7"}
 {"time":"2025-11-23T17:19:00.469532817+01:00","level":"INFO","msg":"sender: started","stream_id":"5vaof3h7"}
 {"time":"2025-11-23T17:19:00.918453421+01:00","level":"INFO","msg":"Starting system monitor"}
+{"time":"2025-11-23T23:19:02.628233021+01:00","level":"ERROR","msg":"error adding file to cache","err":"write /home/agomezg/.cache/wandb/artifacts/tmp/3377740075: no space left on device"}
+{"time":"2025-11-23T23:32:43.963248005+01:00","level":"ERROR","msg":"error adding file to cache","err":"write /home/agomezg/.cache/wandb/artifacts/tmp/768693649: no space left on device"}
+{"time":"2025-11-24T00:13:37.404534777+01:00","level":"ERROR","msg":"error adding file to cache","err":"write /home/agomezg/.cache/wandb/artifacts/tmp/2248229142: no space left on device"}
+{"time":"2025-11-24T04:33:03.32332203+01:00","level":"INFO","msg":"Stopping system monitor"}
+{"time":"2025-11-24T04:33:03.327033318+01:00","level":"INFO","msg":"Stopped system monitor"}
+{"time":"2025-11-24T04:33:04.168752472+01:00","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-11-24T04:33:04.340071626+01:00","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"uploading history steps 99-99, summary, console lines 248-250","runtime_seconds":0.171203502}],"total_operations":1}}
+{"time":"2025-11-24T04:33:04.450017616+01:00","level":"INFO","msg":"stream: closing","id":"5vaof3h7"}
+{"time":"2025-11-24T04:33:04.450037912+01:00","level":"INFO","msg":"handler: closed","stream_id":"5vaof3h7"}
+{"time":"2025-11-24T04:33:04.450050284+01:00","level":"INFO","msg":"writer: Close: closed","stream_id":"5vaof3h7"}
+{"time":"2025-11-24T04:33:04.450166223+01:00","level":"INFO","msg":"sender: closed","stream_id":"5vaof3h7"}
+{"time":"2025-11-24T04:33:04.450227847+01:00","level":"INFO","msg":"stream: closed","id":"5vaof3h7"}

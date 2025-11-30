@@ -12,8 +12,8 @@ transform = T.Compose([
 ])
 
 dataset = SegmentationDataset(
-    images_dir='datasets/cityscapes',
-    masks_dir='datasets/cityscapes_segmentations',
+    images_dir='cityscapes/images/train',
+    masks_dir='cityscapes/segmentations_filtered/train',
     transform=transform
 )
 
@@ -38,7 +38,7 @@ num_classes = 1  # Adjust for target task if needed
 model = UNet(num_classes).to(device)
 
 # Load pretrained weights
-pretrained_path = "best_model.pth"
+pretrained_path = "Advanced_Machine_learning_Project/checkpoints/best_unet_pretrained.pth"
 state_dict = torch.load(pretrained_path, map_location=device)
 model.load_state_dict(state_dict)
 
@@ -49,5 +49,5 @@ for param in model.parameters():
 finetuned_model = run_unet(train_loader=train_loader,
                            val_loader=val_loader,
                            model=model,
-                           epochs=50,
+                           epochs=15,
                            lr=1e-5)  # lower lr for finetuning wrt pretraining

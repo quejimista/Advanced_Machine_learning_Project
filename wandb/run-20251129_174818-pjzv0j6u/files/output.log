@@ -1,0 +1,251 @@
+Epoch 0/49
+----------
+train - loss: 0.4732, bce: 0.1266, dice: 0.8198
+val - loss: 0.3931, bce: 0.1084, dice: 0.6778
+Epoch time: 9m 56s, LR: 0.0001
+Epoch 1/49
+----------
+train - loss: 0.3635, bce: 0.0955, dice: 0.6315
+val - loss: 0.3458, bce: 0.0897, dice: 0.6020
+Epoch time: 9m 38s, LR: 0.0001
+Epoch 2/49
+----------
+train - loss: 0.3255, bce: 0.0842, dice: 0.5668
+val - loss: 0.3139, bce: 0.0825, dice: 0.5453
+Epoch time: 9m 50s, LR: 0.0001
+Epoch 3/49
+----------
+train - loss: 0.3024, bce: 0.0771, dice: 0.5277
+val - loss: 0.3080, bce: 0.0746, dice: 0.5415
+Epoch time: 9m 43s, LR: 0.0001
+Epoch 4/49
+----------
+train - loss: 0.2879, bce: 0.0726, dice: 0.5032
+val - loss: 0.2869, bce: 0.0701, dice: 0.5036
+Epoch time: 9m 35s, LR: 0.0001
+Epoch 5/49
+----------
+train - loss: 0.2773, bce: 0.0695, dice: 0.4851
+val - loss: 0.2790, bce: 0.0670, dice: 0.4909
+Epoch time: 9m 50s, LR: 0.0001
+Epoch 6/49
+----------
+train - loss: 0.2667, bce: 0.0672, dice: 0.4663
+val - loss: 0.2722, bce: 0.0671, dice: 0.4772
+Epoch time: 9m 32s, LR: 0.0001
+Epoch 7/49
+----------
+train - loss: 0.2598, bce: 0.0652, dice: 0.4544
+val - loss: 0.2610, bce: 0.0656, dice: 0.4563
+Epoch time: 9m 31s, LR: 0.0001
+Epoch 8/49
+----------
+train - loss: 0.2543, bce: 0.0637, dice: 0.4450
+val - loss: 0.2566, bce: 0.0689, dice: 0.4443
+Epoch time: 9m 38s, LR: 0.0001
+Epoch 9/49
+----------
+train - loss: 0.2483, bce: 0.0623, dice: 0.4343
+val - loss: 0.2537, bce: 0.0658, dice: 0.4417
+Epoch time: 9m 38s, LR: 0.0001
+Epoch 10/49
+----------
+train - loss: 0.2441, bce: 0.0612, dice: 0.4270
+val - loss: 0.2529, bce: 0.0627, dice: 0.4430
+Epoch time: 9m 40s, LR: 0.0001
+Epoch 11/49
+----------
+train - loss: 0.2392, bce: 0.0602, dice: 0.4182
+val - loss: 0.2495, bce: 0.0674, dice: 0.4317
+Epoch time: 9m 41s, LR: 0.0001
+Epoch 12/49
+----------
+train - loss: 0.2338, bce: 0.0585, dice: 0.4090
+val - loss: 0.2467, bce: 0.0638, dice: 0.4296
+Epoch time: 9m 37s, LR: 0.0001
+Epoch 13/49
+----------
+train - loss: 0.2304, bce: 0.0577, dice: 0.4032
+val - loss: 0.2429, bce: 0.0625, dice: 0.4234
+Epoch time: 9m 47s, LR: 0.0001
+Epoch 14/49
+----------
+train - loss: 0.2303, bce: 0.0579, dice: 0.4027
+val - loss: 0.2405, bce: 0.0627, dice: 0.4183
+Epoch time: 9m 38s, LR: 0.0001
+Epoch 15/49
+----------
+train - loss: 0.2244, bce: 0.0561, dice: 0.3927
+val - loss: 0.2416, bce: 0.0620, dice: 0.4211
+Epoch time: 9m 33s, LR: 0.0001
+Epoch 16/49
+----------
+train - loss: 0.2193, bce: 0.0547, dice: 0.3838
+val - loss: 0.2365, bce: 0.0582, dice: 0.4147
+Epoch time: 9m 37s, LR: 0.0001
+Epoch 17/49
+----------
+train - loss: 0.2210, bce: 0.0554, dice: 0.3866
+val - loss: 0.2527, bce: 0.0682, dice: 0.4372
+Epoch time: 9m 34s, LR: 0.0001
+Epoch 18/49
+----------
+train - loss: 0.2195, bce: 0.0553, dice: 0.3838
+val - loss: 0.2449, bce: 0.0688, dice: 0.4210
+Epoch time: 9m 38s, LR: 0.0001
+Epoch 19/49
+----------
+train - loss: 0.2188, bce: 0.0549, dice: 0.3827
+val - loss: 0.2380, bce: 0.0657, dice: 0.4102
+Epoch time: 9m 37s, LR: 1e-05
+Epoch 20/49
+----------
+train - loss: 0.2097, bce: 0.0523, dice: 0.3671
+val - loss: 0.2311, bce: 0.0602, dice: 0.4020
+Epoch time: 9m 32s, LR: 1e-05
+Epoch 21/49
+----------
+train - loss: 0.2069, bce: 0.0516, dice: 0.3623
+val - loss: 0.2307, bce: 0.0607, dice: 0.4007
+Epoch time: 9m 32s, LR: 1e-05
+Epoch 22/49
+----------
+train - loss: 0.2053, bce: 0.0513, dice: 0.3594
+val - loss: 0.2296, bce: 0.0582, dice: 0.4009
+Epoch time: 9m 33s, LR: 1e-05
+Epoch 23/49
+----------
+train - loss: 0.2041, bce: 0.0509, dice: 0.3573
+val - loss: 0.2295, bce: 0.0591, dice: 0.3999
+Epoch time: 9m 42s, LR: 1e-05
+Epoch 24/49
+----------
+train - loss: 0.2029, bce: 0.0507, dice: 0.3551
+val - loss: 0.2289, bce: 0.0588, dice: 0.3989
+Epoch time: 9m 36s, LR: 1e-05
+Epoch 25/49
+----------
+train - loss: 0.2020, bce: 0.0505, dice: 0.3535
+val - loss: 0.2290, bce: 0.0590, dice: 0.3990
+Epoch time: 9m 32s, LR: 1e-05
+Epoch 26/49
+----------
+train - loss: 0.2011, bce: 0.0502, dice: 0.3520
+val - loss: 0.2288, bce: 0.0591, dice: 0.3984
+Epoch time: 9m 31s, LR: 1e-05
+Epoch 27/49
+----------
+train - loss: 0.2002, bce: 0.0500, dice: 0.3504
+val - loss: 0.2287, bce: 0.0601, dice: 0.3972
+Epoch time: 9m 37s, LR: 1e-05
+Epoch 28/49
+----------
+train - loss: 0.1993, bce: 0.0497, dice: 0.3490
+val - loss: 0.2290, bce: 0.0606, dice: 0.3974
+Epoch time: 9m 28s, LR: 1e-05
+Epoch 29/49
+----------
+train - loss: 0.1985, bce: 0.0496, dice: 0.3474
+val - loss: 0.2285, bce: 0.0593, dice: 0.3978
+Epoch time: 9m 32s, LR: 1e-05
+Epoch 30/49
+----------
+train - loss: 0.1978, bce: 0.0493, dice: 0.3462
+val - loss: 0.2291, bce: 0.0588, dice: 0.3994
+Epoch time: 9m 25s, LR: 1e-05
+Epoch 31/49
+----------
+train - loss: 0.1970, bce: 0.0491, dice: 0.3450
+val - loss: 0.2291, bce: 0.0606, dice: 0.3976
+Epoch time: 9m 29s, LR: 1e-05
+Epoch 32/49
+----------
+train - loss: 0.1963, bce: 0.0489, dice: 0.3436
+val - loss: 0.2288, bce: 0.0595, dice: 0.3981
+Epoch time: 9m 26s, LR: 1e-05
+Epoch 33/49
+----------
+train - loss: 0.1957, bce: 0.0487, dice: 0.3426
+val - loss: 0.2288, bce: 0.0618, dice: 0.3959
+Epoch time: 9m 27s, LR: 1e-05
+Epoch 34/49
+----------
+train - loss: 0.1950, bce: 0.0486, dice: 0.3414
+val - loss: 0.2296, bce: 0.0597, dice: 0.3995
+Epoch time: 9m 28s, LR: 1e-05
+Epoch 35/49
+----------
+train - loss: 0.1945, bce: 0.0484, dice: 0.3405
+val - loss: 0.2293, bce: 0.0587, dice: 0.4000
+Epoch time: 9m 27s, LR: 1e-05
+Epoch 36/49
+----------
+train - loss: 0.1939, bce: 0.0482, dice: 0.3397
+val - loss: 0.2291, bce: 0.0596, dice: 0.3986
+Epoch time: 9m 25s, LR: 1e-05
+Epoch 37/49
+----------
+train - loss: 0.1933, bce: 0.0480, dice: 0.3387
+val - loss: 0.2294, bce: 0.0615, dice: 0.3973
+Epoch time: 9m 27s, LR: 1e-05
+Epoch 38/49
+----------
+train - loss: 0.1928, bce: 0.0479, dice: 0.3377
+val - loss: 0.2300, bce: 0.0613, dice: 0.3987
+Epoch time: 9m 34s, LR: 1e-05
+Epoch 39/49
+----------
+train - loss: 0.1922, bce: 0.0477, dice: 0.3367
+val - loss: 0.2301, bce: 0.0606, dice: 0.3997
+Epoch time: 9m 30s, LR: 1.0000000000000002e-06
+Epoch 40/49
+----------
+train - loss: 0.1915, bce: 0.0475, dice: 0.3355
+val - loss: 0.2296, bce: 0.0605, dice: 0.3988
+Epoch time: 9m 31s, LR: 1.0000000000000002e-06
+Epoch 41/49
+----------
+train - loss: 0.1912, bce: 0.0474, dice: 0.3350
+val - loss: 0.2298, bce: 0.0607, dice: 0.3989
+Epoch time: 9m 36s, LR: 1.0000000000000002e-06
+Epoch 42/49
+----------
+train - loss: 0.1910, bce: 0.0474, dice: 0.3347
+val - loss: 0.2300, bce: 0.0601, dice: 0.3998
+Epoch time: 9m 32s, LR: 1.0000000000000002e-06
+Epoch 43/49
+----------
+train - loss: 0.1909, bce: 0.0473, dice: 0.3345
+val - loss: 0.2299, bce: 0.0612, dice: 0.3987
+Epoch time: 9m 28s, LR: 1.0000000000000002e-06
+Epoch 44/49
+----------
+train - loss: 0.1908, bce: 0.0473, dice: 0.3343
+val - loss: 0.2300, bce: 0.0610, dice: 0.3989
+Epoch time: 9m 31s, LR: 1.0000000000000002e-06
+Epoch 45/49
+----------
+train - loss: 0.1907, bce: 0.0473, dice: 0.3341
+val - loss: 0.2300, bce: 0.0610, dice: 0.3991
+Epoch time: 9m 33s, LR: 1.0000000000000002e-06
+Epoch 46/49
+----------
+train - loss: 0.1906, bce: 0.0472, dice: 0.3339
+val - loss: 0.2302, bce: 0.0610, dice: 0.3995
+Epoch time: 9m 33s, LR: 1.0000000000000002e-06
+Epoch 47/49
+----------
+train - loss: 0.1905, bce: 0.0472, dice: 0.3337
+val - loss: 0.2302, bce: 0.0611, dice: 0.3994
+Epoch time: 9m 32s, LR: 1.0000000000000002e-06
+Epoch 48/49
+----------
+train - loss: 0.1904, bce: 0.0472, dice: 0.3336
+val - loss: 0.2302, bce: 0.0611, dice: 0.3994
+Epoch time: 9m 40s, LR: 1.0000000000000002e-06
+Epoch 49/49
+----------
+train - loss: 0.1903, bce: 0.0472, dice: 0.3334
+val - loss: 0.2304, bce: 0.0608, dice: 0.3999
+Epoch time: 9m 33s, LR: 1.0000000000000002e-06
+Best validation loss: 0.2285

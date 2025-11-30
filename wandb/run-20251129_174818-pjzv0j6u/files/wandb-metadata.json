@@ -1,0 +1,42 @@
+{
+  "os": "Linux-6.8.0-87-generic-x86_64-with-glibc2.35",
+  "python": "CPython 3.10.12",
+  "startedAt": "2025-11-29T16:48:18.088920Z",
+  "program": "/home/agomezg/Desktop/Advanced_Machine_learning_Project/main.py",
+  "codePath": "main.py",
+  "git": {
+    "remote": "https://github.com/quejimista/Advanced_Machine_learning_Project.git",
+    "commit": "17f26d07d9c150497ebf2f1b3386f35e28e345cc"
+  },
+  "email": "1631745@uab.cat",
+  "root": "/home/agomezg/Desktop/Advanced_Machine_learning_Project",
+  "host": "cudavrt112",
+  "executable": "/bin/python3",
+  "codePathLocal": "main.py",
+  "cpu_count": 8,
+  "cpu_count_logical": 8,
+  "gpu": "NVIDIA GeForce GTX 1080 Ti",
+  "gpu_count": 1,
+  "disk": {
+    "/": {
+      "total": "66785456128",
+      "used": "27489910784"
+    }
+  },
+  "memory": {
+    "total": "33655312384"
+  },
+  "cpu": {
+    "count": 8,
+    "countLogical": 8
+  },
+  "gpu_nvidia": [
+    {
+      "name": "NVIDIA GeForce GTX 1080 Ti",
+      "memoryTotal": "11811160064",
+      "cudaCores": 3584,
+      "architecture": "Pascal"
+    }
+  ],
+  "cudaVersion": "12.5"
+}

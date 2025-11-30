@@ -20,3 +20,10 @@ config: {'epochs': 50, 'batch_size': 8, 'lr': 0.0001, 'optimizer': 'Adam', 'sche
 2025-11-23 17:19:01,224 INFO    MainThread:167251 [wandb_run.py:_redirect():2292] Wrapping output streams.
 2025-11-23 17:19:01,224 INFO    MainThread:167251 [wandb_run.py:_redirect():2315] Redirects installed.
 2025-11-23 17:19:01,226 INFO    MainThread:167251 [wandb_init.py:init():1032] run started, returning control to user process
+2025-11-24 04:33:03,296 INFO    MainThread:167251 [wandb_run.py:_finish():2112] finishing run advancedML_Project/sim10k_unet_segmentation/5vaof3h7
+2025-11-24 04:33:03,313 INFO    MainThread:167251 [wandb_run.py:_atexit_cleanup():2340] got exitcode: 0
+2025-11-24 04:33:03,319 INFO    MainThread:167251 [wandb_run.py:_restore():2322] restore
+2025-11-24 04:33:03,320 INFO    MainThread:167251 [wandb_run.py:_restore():2328] restore done
+2025-11-24 04:33:04,444 INFO    MainThread:167251 [wandb_run.py:_footer_history_summary_info():3956] rendering history
+2025-11-24 04:33:04,445 INFO    MainThread:167251 [wandb_run.py:_footer_history_summary_info():3988] rendering summary
+2025-11-24 04:33:04,449 INFO    MainThread:167251 [wandb_run.py:_footer_sync_info():3917] logging synced files
