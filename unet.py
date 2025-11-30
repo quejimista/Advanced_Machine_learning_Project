@@ -70,11 +70,12 @@ class CropAndConcat(nn.Module):
 
 # U-Net model
 class UNet(nn.Module):
-    def __init__(self, out_channels: int):
+    def __init__(self, out_channels: int, return_features=False):
 
         super().__init__()
         # Double convolution layers for the contracting path.
         # The number of features gets doubled at each step starting from 64.
+        self.return_features = return_features
         down_conv_sizes = [(3, 64), (64, 128), (128, 256), (256, 512)]
         self.down_conv = nn.ModuleList([DoubleConvolution(i, o) for i, o in down_conv_sizes])
         
@@ -113,9 +114,11 @@ class UNet(nn.Module):
             pass_through.append(x)
             # Down-sample
             x = self.down_sample[i](x)
+            
 
         # Two 3x3 convolutional layers at the bottom of the U-Net
         x = self.middle_conv(x)
+        features = x #save features for coral
 
         # Expansive path
         for i in range(len(self.up_conv)):
@@ -129,6 +132,8 @@ class UNet(nn.Module):
         # Final 1x1 convolution layer
         out = self.final_conv(x)
 
+        if self.return_features:
+            return out, features
         return out
 
 
