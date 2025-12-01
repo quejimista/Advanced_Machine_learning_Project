@@ -35,8 +35,8 @@ class CoralLoss(nn.Module):
         f_source, f_target: feature maps from U-Net [B, C, H, W]
         We treat every pixel as a sample to compute the covariance of the Channels (C).
         """
-        # Ensure inputs are on the same device
-        device = f_source.device
+        #ensure inputs are on the same device
+        assert f_source.device == f_target.device, "Features must be on the same device"
         
         # 1. Reshape to [N, C] where N = Batch * Height * Width
         # This treats every pixel as an independent sample for the covariance
@@ -166,6 +166,9 @@ def train_model_coral(model, src_loader, tgt_loader, val_loader,
 
             # CORAL loss
             c_loss = criterion(feats_s, feats_t)
+            batch_size = inputs_s.size(0)
+            metrics['coral'] += c_loss.item() * batch_size
+            metrics['loss'] += lambda_coral * c_loss.item() * batch_size
 
             # ---- Combined loss ----
             loss = seg_loss + lambda_coral * c_loss
@@ -314,7 +317,7 @@ if __name__ == "__main__":
     val_ratio = 0.2   # 20% validation
     train_size = int(len(tgt_dataset) * (1 - val_ratio))
     val_size   = len(tgt_dataset) - train_size
-    LAMBDA = 1000
+    LAMBDA = 1e9
 
     tgt_train_dataset, tgt_val_dataset = random_split(tgt_dataset, [train_size, val_size])
 
