@@ -302,8 +302,8 @@ if __name__ == "__main__":
 
 
     tgt_dataset = SegmentationDataset(
-    images_dir='datasets/CITYSCAPES/images/train',
-    masks_dir='datasets/CITYSCAPES/segmentations/train',
+    images_dir='../cityscapes/images/train',
+    masks_dir='../cityscapes/segmentations_filtered/train',
     transform=transform
     )
 

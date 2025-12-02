@@ -85,3 +85,31 @@ class SegmentationDataset(Dataset):
                     return
     
 
+class UnlabeledImageDataset(Dataset):
+    """
+    Loads only images (no masks).
+    Suitable for the target domain in WANN.
+    """
+    def __init__(self, images_dir, transform=None):
+        self.images_dir = images_dir
+        self.transform = transform
+
+        self.images = []
+        for root, _, files in os.walk(images_dir):
+            for f in files:
+                if f.endswith(('.png', '.jpg', '.jpeg', '.tiff')):
+                    self.images.append(os.path.join(root, f))
+
+        self.images.sort()  # optional
+
+    def __len__(self):
+        return len(self.images)
+
+    def __getitem__(self, idx):
+        img_path = self.images[idx]
+        image = Image.open(img_path).convert("RGB")
+
+        if self.transform:
+            image = self.transform(image)
+
+        return image   # IMPORTANT: no mask!
