@@ -546,11 +546,11 @@ def train_model_wann(
                 best_loss = avg_loss
                 best_model_wts = copy.deepcopy(seg_model.state_dict())
                 # save artifact
-                save_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_wann.pth")
+                save_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_wann2.pth")
                 os.makedirs(os.path.dirname(save_path), exist_ok=True)
                 torch.save(best_model_wts, save_path)
                 artifact = wandb.Artifact('best_unet_wann', type='model')
-                artifact.add_file(save_path, name="best_unet_wann.pth")
+                artifact.add_file(save_path, name="best_unet_wann2.pth")
                 wandb.log_artifact(artifact)
 
         scheduler_seg.step()
@@ -562,7 +562,7 @@ def train_model_wann(
 
 
 # ----- convenience run function for WANN training -----
-def run_wann(train_loader_s, train_loader_t, val_loader, epochs=25, lr_seg=1e-4, lr_wann=1e-4, lambda_entropy=0.3):
+def run_wann(train_loader_s, train_loader_t, val_loader, epochs=25, lr_seg=1e-4, lr_wann=1e-4, lambda_entropy=0.05):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     wandb.init(
         project="sim10k_unet_segmentation_wann",
