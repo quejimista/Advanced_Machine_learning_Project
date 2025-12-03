@@ -10,7 +10,6 @@ import torch
 from torch import nn
 import torchvision.transforms.functional
 from torchvision import transforms, datasets, models
-import torch.nn.functional as F
 import torch.optim as optim
 from torch.optim import lr_scheduler
 import time
