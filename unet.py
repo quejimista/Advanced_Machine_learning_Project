@@ -8,7 +8,7 @@ from torch.optim import lr_scheduler
 import time
 import copy
 from collections import defaultdict
-import runs_log_correctly
+import wandb
 import io
 import os
 
@@ -181,8 +181,6 @@ from torch.optim import lr_scheduler
 from collections import defaultdict
 import copy
 import time
-import runs_log_correctly
-import tempfile
 
 def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epochs=25):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -223,7 +221,7 @@ def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epoch
             print(f"{phase} - loss: {avg_loss:.4f}, bce: {avg_bce:.4f}, dice: {avg_dice:.4f}")
 
             # Log metrics to W&B
-            runs_log_correctly.log({
+            wandb.log({
                 f"{phase}/loss": avg_loss,
                 f"{phase}/bce": avg_bce,
                 f"{phase}/dice": avg_dice,
@@ -240,7 +238,7 @@ def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epoch
                 checkpoint_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_ft.pth")
                 torch.save(best_model_wts, checkpoint_path)
 
-                artifact = runs_log_correctly.Artifact('best_unet_model_ft', type='model')
+                artifact = wandb.Artifact('best_unet_model_ft', type='model')
                 artifact.add_file(checkpoint_path, name="best_unet_ft.pth")
                 runs_log_correctly.log_artifact(artifact)
     
@@ -258,7 +256,7 @@ def run_unet(train_loader, val_loader, model=None, epochs=25, lr=1e-4):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     num_class = 1
 
-    runs_log_correctly.init(
+    wandb.init(
         project="sim10k_unet_segmentation",
         entity="advancedML_Project",
         config={
@@ -281,5 +279,5 @@ def run_unet(train_loader, val_loader, model=None, epochs=25, lr=1e-4):
     scheduler = lr_scheduler.StepLR(optimizer, step_size=20, gamma=0.1)
 
     model = train_model(model, train_loader, val_loader, optimizer, scheduler, num_epochs=epochs)
-    runs_log_correctly.finish()
+    wandb.finish()
     return model
