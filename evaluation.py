@@ -80,7 +80,7 @@ num_class = 1  # same as during training
 seg_model = UNet(num_class, return_features=True)
 
 # 2. Load the checkpoint
-checkpoint_path = "checkpoints/best_unet_ft.pth"
+checkpoint_path = "checkpoints/best_wann_weightClamping.pth"
 state_dict = torch.load(checkpoint_path, map_location=device)
 seg_model.load_state_dict(state_dict)
 
@@ -101,5 +101,5 @@ preds = torch.sigmoid(logits).cpu()
 plt.subplot(1,3,1); plt.imshow(inputs[0].permute(1,2,0)); plt.title("Image")
 plt.subplot(1,3,2); plt.imshow(labels[0,0]); plt.title("GT Mask")
 plt.subplot(1,3,3); plt.imshow(preds[0,0]>0.1); plt.title("Pred Mask")
-plt.savefig("example_prediction_ft.png")
-print("Saved plot to example_prediction.png")
+plt.savefig("example_prediction_wann_weightClamp.png")
+print("Saved plot")

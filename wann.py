@@ -477,6 +477,12 @@ def train_model_wann(
                 # compute weight map for source (upsampled to labels size)
                 H_out, W_out = labels_s.shape[2], labels_s.shape[3]
                 weights_s = weight_net(feat_b, out_size=(H_out, W_out))  # (B,1,H,W)
+                weights_s = torch.clamp(weights_s, min=0.2, max=0.9)
+
+                # MONITOR WEIGHTS
+                if phase=='train' and epoch % 5 == 0:
+                    print("WeightNet min/max/mean:", weights_s.min().item(), weights_s.max().item(), weights_s.mean().item())
+
 
                 # ----- compute weighted loss for source -----
                 # For segmentor update we must detach the weights so WeightNet is fixed
@@ -561,7 +567,7 @@ def train_model_wann(
 
 
 # ----- convenience run function for WANN training -----
-def run_wann(train_loader_s, train_loader_t, val_loader, epochs=25, lr_seg=1e-4, lr_wann=1e-4, lambda_entropy=0.05):
+def run_wann(train_loader_s, train_loader_t, val_loader, epochs=25, lr_seg=1e-4, lr_wann=1e-4, lambda_entropy=0.1):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     wandb.init(
         project="sim10k_unet_segmentation_wann",
@@ -577,6 +583,12 @@ def run_wann(train_loader_s, train_loader_t, val_loader, epochs=25, lr_seg=1e-4,
 
     num_class = 1
     seg_model = UNetWithFeat(num_class).to(device)
+
+    # # --- freeze early layers ---
+    # for name, param in seg_model.named_parameters():
+    #     if "down_conv.0" in name or "down_conv.1" in name:
+    #         param.requires_grad = False
+
     # WeightNet input channels must match your middle_conv output channels (in your UNet it's 1024)
     weight_net = WeightNet(in_channels=1024, mid_channels=256).to(device)
 
