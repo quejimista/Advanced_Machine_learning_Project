@@ -181,8 +181,6 @@ from torch.optim import lr_scheduler
 from collections import defaultdict
 import copy
 import time
-import wandb
-import tempfile
 
 def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epochs=25):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")

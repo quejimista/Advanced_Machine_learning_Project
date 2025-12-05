@@ -1,0 +1,46 @@
+Epoch 0/49
+--------------------
+Traceback (most recent call last):
+  File "c:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\Advanced_Machine_learning_Project\mmd.py", line 310, in <module>
+    run_unet_mmd(src_loader=src_loader,
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+                 tgt_train_loader=tgt_train_loader,
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+                 lr=1e-5,
+                 ^^^^^^^^
+                 lambda_mmd=LAMBDA)
+                 ^^^^^^^^^^^^^^^^^^
+  File "c:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\Advanced_Machine_learning_Project\mmd.py", line 255, in run_unet_mmd
+    model = train_model_mmd(
+        model=model,
+    ...<6 lines>...
+        num_epochs=epochs
+    )
+  File "c:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\Advanced_Machine_learning_Project\mmd.py", line 119, in train_model_mmd
+    batch_t = next(target_iter)
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\utils\data\dataloader.py", line 733, in __next__
+    data = self._next_data()
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\utils\data\dataloader.py", line 1507, in _next_data
+    return self._process_data(data, worker_id)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\utils\data\dataloader.py", line 1542, in _process_data
+    data.reraise()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\_utils.py", line 777, in reraise
+    raise exception
+FileNotFoundError: Caught FileNotFoundError in DataLoader worker process 0.
+Original Traceback (most recent call last):
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\utils\data\_utils\worker.py", line 349, in _worker_loop
+    data = fetcher.fetch(index)  # type: ignore[possibly-undefined]
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\utils\data\_utils\fetch.py", line 50, in fetch
+    data = self.dataset.__getitems__(possibly_batched_index)
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\torch\utils\data\dataset.py", line 416, in __getitems__
+    return [self.dataset[self.indices[idx]] for idx in indices]
+            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\Advanced_Machine_learning_Project\dataloader.py", line 56, in __getitem__
+    mask = Image.open(mask_path).convert("L")  #grayscale
+           ~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\ainav\AppData\Roaming\Python\Python313\site-packages\PIL\Image.py", line 3513, in open
+    fp = builtins.open(filename, "rb")
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\ainav\\OneDrive\\Documents\\Uni\\4th_year\\1st_semester\\advanced_ml\\project\\cityscapessegmentations_filtered\\train\\berlin_000430_000019.png'
