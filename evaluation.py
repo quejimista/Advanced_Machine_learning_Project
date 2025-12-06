@@ -80,7 +80,7 @@ num_class = 1  # same as during training
 seg_model = UNet(num_class, return_features=True)
 
 # 2. Load the checkpoint
-checkpoint_path = "checkpoints/best_wann_weightClamping.pth"
+checkpoint_path = "checkpoints/best_unet_ft_25perc.pth"
 state_dict = torch.load(checkpoint_path, map_location=device)
 seg_model.load_state_dict(state_dict)
 
@@ -93,13 +93,107 @@ seg_model.eval()
 avg_dice, avg_bce = evaluate(seg_model, test_loader)
 
 
-# Visualize
-inputs, labels = next(iter(test_loader))
-logits, _ = seg_model(inputs.to(device))
-preds = torch.sigmoid(logits).cpu()
+# # Visualize
+# inputs, labels = next(iter(test_loader))
+# logits, _ = seg_model(inputs.to(device))
+# preds = torch.sigmoid(logits).cpu()
 
-plt.subplot(1,3,1); plt.imshow(inputs[0].permute(1,2,0)); plt.title("Image")
-plt.subplot(1,3,2); plt.imshow(labels[0,0]); plt.title("GT Mask")
-plt.subplot(1,3,3); plt.imshow(preds[0,0]>0.1); plt.title("Pred Mask")
-plt.savefig("example_prediction_wann_weightClamp.png")
-print("Saved plot")
+# plt.subplot(1,3,1); plt.imshow(inputs[0].permute(1,2,0)); plt.title("Image")
+# plt.subplot(1,3,2); plt.imshow(labels[0,0]); plt.title("GT Mask")
+# plt.subplot(1,3,3); plt.imshow(preds[0,0]>0.1); plt.title("Pred Mask")
+# plt.savefig("example_prediction_wann_weightClamp.png")
+# print("Saved plot")
+
+
+# # Directory to save results
+# save_dir = "examples_wann_weightClamp"
+# os.makedirs(save_dir, exist_ok=True)
+
+# # Visualize 10 samples
+# num_examples = 10
+
+# # Get an iterator over the test loader
+# test_iter = iter(test_loader)
+
+# for i in range(num_examples):
+#     try:
+#         inputs, labels = next(test_iter)
+#     except StopIteration:
+#         print("Reached end of test loader before 10 samples.")
+#         break
+
+#     # Run model
+#     logits, _ = seg_model(inputs.to(device))
+#     preds = torch.sigmoid(logits).cpu()
+
+#     # Create figure
+#     plt.figure(figsize=(12, 4))
+
+#     plt.subplot(1, 3, 1)
+#     plt.imshow(inputs[0].permute(1, 2, 0))
+#     plt.title("Image")
+#     plt.axis("off")
+
+#     plt.subplot(1, 3, 2)
+#     plt.imshow(labels[0, 0])
+#     plt.title("GT Mask")
+#     plt.axis("off")
+
+#     plt.subplot(1, 3, 3)
+#     plt.imshow((preds[0, 0] > 0.1))
+#     plt.title("Pred Mask")
+#     plt.axis("off")
+
+#     # Save image
+#     save_path = os.path.join(save_dir, f"prediction_{i+1}.png")
+#     plt.savefig(save_path, bbox_inches="tight")
+#     plt.close()
+
+#     print(f"Saved {save_path}")
+
+# Directory to save results
+save_dir = "examples_ft_25percent"
+os.makedirs(save_dir, exist_ok=True)
+
+num_examples = 10
+
+test_iter = iter(test_loader)
+
+# Create big figure: 10 rows × 3 columns
+plt.figure(figsize=(12, num_examples * 3))
+
+for i in range(num_examples):
+    try:
+        inputs, labels = next(test_iter)
+    except StopIteration:
+        print("Reached end of test loader before 10 samples.")
+        break
+
+    logits, _ = seg_model(inputs.to(device))
+    preds = torch.sigmoid(logits).cpu()
+
+    # --- IMAGE ---
+    plt.subplot(num_examples, 3, i*3 + 1)
+    plt.imshow(inputs[0].permute(1, 2, 0))
+    plt.title(f"Image {i+1}")
+    plt.axis("off")
+
+    # --- GT MASK ---
+    plt.subplot(num_examples, 3, i*3 + 2)
+    plt.imshow(labels[0,0])
+    plt.title("GT Mask")
+    plt.axis("off")
+
+    # --- PREDICTED MASK ---
+    plt.subplot(num_examples, 3, i*3 + 3)
+    plt.imshow(preds[0,0] > 0.1)
+    plt.title("Pred Mask")
+    plt.axis("off")
+
+# Save combined figure
+save_path = os.path.join(save_dir, "combined_10_examples.png")
+plt.tight_layout()
+plt.savefig(save_path, dpi=150)
+plt.close()
+
+print(f"Saved combined plot to: {save_path}")
