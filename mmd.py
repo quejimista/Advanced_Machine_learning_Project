@@ -1,3 +1,6 @@
+from PIL import ImageFile
+ImageFile.LOAD_TRUNCATED_IMAGES = True
+
 import os
 import warnings
 os.environ["PYTHONWARNINGS"] = "ignore"
@@ -10,77 +13,204 @@ from torch.optim import lr_scheduler
 from torch.utils.data import DataLoader
 import torchvision.transforms as T
 import time
+import datetime
 from collections import defaultdict
 import copy
 import wandb
+import torch.nn.functional as F
+import matplotlib.pyplot as plt
 
-from unet import UNet, calc_loss
+
+from unet import UNet
 from dataloader import SegmentationDataset, UnlabeledImageDataset
 
+# TRAINING AND INFERENCE
+def dice_loss(pred, target, smooth=1.):
+    pred = pred.contiguous()
+    target = target.contiguous()
 
+    intersection = (pred * target).sum(dim=2).sum(dim=2)
+
+    loss = (1 - ((2. * intersection + smooth) / (pred.sum(dim=2).sum(dim=2) + target.sum(dim=2).sum(dim=2) + smooth)))
+
+    return loss.mean()
+
+
+def calc_loss(pred, target, metrics, bce_weight=0.5):
+    bce = F.binary_cross_entropy_with_logits(pred, target)
+
+    pred = F.sigmoid(pred)
+    dice = dice_loss(pred, target)
+
+    loss = bce * bce_weight + dice * (1 - bce_weight)
+
+    metrics['bce'] += bce.data * target.size(0)
+    metrics['dice_loss'] += dice.data * target.size(0)
+    metrics['loss'] += loss.data * target.size(0)
+
+    return loss
+
+def save_validation_examples(inputs, labels, preds, epoch, save_dir="/datafast/105-1/Datasets/INTERNS/anavarror/advanced/visualizations", num_samples=3):
+    """
+    Saves a grid of [Image, GT Mask, Pred Mask] for the first 'num_samples' in the batch.
+    """
+    os.makedirs(save_dir, exist_ok=True)
+    
+    # Ensure we don't try to plot more than the batch size
+    num_samples = min(num_samples, inputs.size(0))
+    
+    # Create figure: Rows = samples, Cols = 3 (Img, GT, Pred)
+    fig, axs = plt.subplots(num_samples, 3, figsize=(10, 3 * num_samples))
+    
+    # Process predictions (Sigmoid + Threshold)
+    pred_masks = (torch.sigmoid(preds) > 0.5).float()
+
+    for i in range(num_samples):
+        # 1. Original Image (C, H, W) -> (H, W, C)
+        img = inputs[i].permute(1, 2, 0).cpu().numpy()
+        
+        # 2. GT Mask (1, H, W) -> (H, W)
+        gt = labels[i].squeeze().cpu().numpy()
+        
+        # 3. Predicted Mask (1, H, W) -> (H, W)
+        pred = pred_masks[i].squeeze().cpu().numpy()
+
+        # --- Plotting ---
+        
+        # Column 1: Image
+        axs[i, 0].imshow(img)
+        axs[i, 0].set_title(f"Image {i}")
+        axs[i, 0].axis('off')
+
+        # Column 2: GT Mask
+        axs[i, 1].imshow(gt, cmap='viridis') # 'viridis' gives the yellow/purple look
+        axs[i, 1].set_title("GT Mask")
+        axs[i, 1].axis('off')
+
+        # Column 3: Pred Mask
+        axs[i, 2].imshow(pred, cmap='viridis')
+        axs[i, 2].set_title("Pred Mask")
+        axs[i, 2].axis('off')
+
+    plt.tight_layout()
+    save_path = os.path.join(save_dir, f"epoch_{epoch}_examples.png")
+    plt.savefig(save_path)
+    plt.close()
+    print(f"Saved visualization to {save_path}")
 
 
 class MMDLoss(nn.Module):
-    def __init__(self, kernel_mul=2.0, kernel_num=5):
+    def __init__(self, kernel_type='rbf', kernel_mul=2.0, kernel_num=5, fix_sigma=None, 
+                 poly_degree=2, poly_alpha=1.0, poly_c=1.0):
+        """
+        Args:
+            kernel_type: 'rbf', 'linear', 'poly', 'sigmoid'
+            kernel_mul: (RBF) Multiplier for multi-scale kernel
+            kernel_num: (RBF) Number of kernels
+            fix_sigma: (RBF) Fixed bandwidth. If None, it's calculated heuristically.
+            poly_degree: (Poly) Degree d in (alpha*x^T*y + c)^d
+            poly_alpha: (Poly/Sigmoid) Scaling factor
+            poly_c: (Poly/Sigmoid) Constant/Bias
+        """
         super(MMDLoss, self).__init__()
+        self.kernel_type = kernel_type.lower()
         self.kernel_num = kernel_num
         self.kernel_mul = kernel_mul
-        self.fix_sigma = None
+        self.fix_sigma = fix_sigma
+        
+        # Polynomial / Sigmoid parameters
+        self.poly_degree = poly_degree
+        self.poly_alpha = poly_alpha
+        self.poly_c = poly_c
 
-    def gaussian_kernel(self, source, target, kernel_mul=2.0, kernel_num=5, fix_sigma=None):
+    def gaussian_kernel(self, source, target):
         n_samples = int(source.size()[0]) + int(target.size()[0])
         total = torch.cat([source, target], dim=0)
         
-        # L2 distance
+        # L2 distance:  (a-b)^2 = a^2 + b^2 - 2ab
         total0 = total.unsqueeze(0).expand(int(total.size(0)), int(total.size(0)), int(total.size(1)))
         total1 = total.unsqueeze(1).expand(int(total.size(0)), int(total.size(0)), int(total.size(1)))
-        L2_distance = ((total0-total1)**2).sum(2) 
+        L2_distance = ((total0-total1)**2).sum(2)
+
         
-        if fix_sigma:
-            bandwidth = fix_sigma
+        if self.fix_sigma is not None:
+            bandwidth = self.fix_sigma
         else:
             bandwidth = torch.sum(L2_distance.data) / (n_samples**2 - n_samples)
             
-        bandwidth /= kernel_mul ** (kernel_num // 2)
-        bandwidth_list = [bandwidth * (kernel_mul**i) for i in range(kernel_num)]
+        bandwidth /= self.kernel_mul ** (self.kernel_num // 2)
+        bandwidth_list = [bandwidth * (self.kernel_mul**i) for i in range(self.kernel_num)]
         
         kernel_val = [torch.exp(-L2_distance / bandwidth_temp) for bandwidth_temp in bandwidth_list]
-        return sum(kernel_val)
+        return sum(kernel_val) # (N, N)
+
+    def linear_kernel(self, source, target):
+        total = torch.cat([source, target], dim=0)
+        # Linear kernel: X @ Y.T
+        return torch.mm(total, total.t())
+
+    def polynomial_kernel(self, source, target):
+        total = torch.cat([source, target], dim=0)
+        # Poly kernel: (alpha * (X @ Y.T) + c)^degree
+        return (self.poly_alpha * torch.mm(total, total.t()) + self.poly_c).pow(self.poly_degree)
+    
+    def sigmoid_kernel(self, source, target):
+        total = torch.cat([source, target], dim=0)
+        # Sigmoid/Tanh kernel: tanh(alpha * (X @ Y.T) + c)
+        return torch.tanh(self.poly_alpha * torch.mm(total, total.t()) + self.poly_c)
 
     def forward(self, source_features, target_features):
         # Global Average Pooling: (B, C, H, W) -> (B, C)
-        # We must flatten spatial dimensions to compute MMD efficiently
         if len(source_features.shape) == 4:
             source_features = source_features.mean(dim=[2, 3])
             target_features = target_features.mean(dim=[2, 3])
 
+        # Feature normalization (Optional but good for stability)
+        source_features = nn.functional.layer_norm(source_features, source_features.shape[1:])
+        target_features = nn.functional.layer_norm(target_features, target_features.shape[1:])
+      
+        # Get batch sizes dynamically
         batch_size = source_features.size(0)
-        kernels = self.gaussian_kernel(source_features, target_features,
-                                     kernel_mul=self.kernel_mul, 
-                                     kernel_num=self.kernel_num, 
-                                     fix_sigma=self.fix_sigma)
+
+        # Kernel Selection
+        if self.kernel_type == 'rbf':
+            kernels = self.gaussian_kernel(source_features, target_features)
+        elif self.kernel_type == 'linear':
+            kernels = self.linear_kernel(source_features, target_features)
+        elif self.kernel_type == 'poly':
+            kernels = self.polynomial_kernel(source_features, target_features)
+        elif self.kernel_type == 'sigmoid':
+            kernels = self.sigmoid_kernel(source_features, target_features)
+        else:
+            raise ValueError(f"Undefined kernel type: {self.kernel_type}")
         
+        # Slice the kernel matrix based on the actual sizes
         XX = kernels[:batch_size, :batch_size]
         YY = kernels[batch_size:, batch_size:]
         XY = kernels[:batch_size, batch_size:]
         YX = kernels[batch_size:, :batch_size]
         
-        loss = torch.mean(XX + YY - XY - YX)
+        # Robust MMD Formula: Compute means separately to handle different batch sizes
+        loss = torch.mean(XX) + torch.mean(YY) - torch.mean(XY) - torch.mean(YX)
+
         return loss
 
 
-
-
 def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
-                    optimizer, scheduler, lambda_mmd=0.25, num_epochs=25):
+                    optimizer, scheduler, lambda_mmd=0.25, num_epochs=25, kernel_type="rbf"):
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     print(f"Training on device: {device}")
     
-    best_model_wts = copy.deepcopy(model.state_dict())
-    best_target_dice = 0.0 # Track best Dice on Target (Real World)
+    checkpoint_dir = "/datafast/105-1/Datasets/INTERNS/anavarror/advanced/checkpoints"
+    os.makedirs(checkpoint_dir, exist_ok=True)
+    SAVE_EVERY_N_EPOCHS = 10
+
+    mmd_criterion = MMDLoss(kernel_type=kernel_type, kernel_mul=2.0, kernel_num=5, fix_sigma=None, 
+                 poly_degree=2, poly_alpha=1.0, poly_c=1.0)
     
-    mmd_criterion = MMDLoss()
+    # Track the best VALIDATION Dice (on Cityscapes)
+    best_target_dice = 0.0 
 
     for epoch in range(num_epochs):
         print(f'\nEpoch {epoch}/{num_epochs-1}')
@@ -91,22 +221,18 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
         model.train()
         metrics = defaultdict(float)
         epoch_samples = 0
-        
-        # Iterator for Unlabeled Target Data
         target_iter = iter(tgt_train_loader)
 
         for i, (inputs_s, labels_s) in enumerate(src_loader):
             inputs_s = inputs_s.to(device)
             labels_s = labels_s.to(device)
 
-            # Get target batch (cycle if needed)
             try:
                 batch_t = next(target_iter)
-            except StopIteration:
+            except StopIteration: # if no more data left on the target take more until batch full
                 target_iter = iter(tgt_train_loader)
                 batch_t = next(target_iter)
             
-            # Handle dataset format (image vs tuple)
             if isinstance(batch_t, (list, tuple)):
                 inputs_t = batch_t[0]
             else:
@@ -115,37 +241,33 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
 
             optimizer.zero_grad()
 
-            # 1. Forward Source (Sim10k) -> Returns Preds + Features
+            # predicting on source dataset
             preds_s, feats_s = model(inputs_s)
-            
-            # 2. Forward Target (Cityscapes) -> Returns Features only
+            # predicting on target dataset
             _, feats_t = model(inputs_t)
 
-            # 3. Calculate Losses
-            # Task Loss (Segmentation) on Source
+            # calculating the different loss components
             seg_loss = calc_loss(preds_s, labels_s, metrics) 
-            
-            # Adaptation Loss (MMD) between Source and Target Features
             mmd_loss = mmd_criterion(feats_s, feats_t)
             
-            # Total Loss
+            # TOTAL LOSS
             total_loss = seg_loss + (lambda_mmd * mmd_loss)
             
-            # 4. Backward
+            # doing backpropagation
             total_loss.backward()
             optimizer.step()
 
-            # Logging
+            # saving the metrics for the epoch
             batch_size = inputs_s.size(0)
             metrics['seg_loss'] += seg_loss.item() * batch_size 
             metrics['loss'] += total_loss.item() * batch_size 
             metrics['mmd'] += mmd_loss.item() * batch_size
             epoch_samples += batch_size
 
-        # Average Train Metrics
+        # Print Train Metrics
         avg_loss = metrics['loss'] / epoch_samples
         avg_seg = metrics['seg_loss'] / epoch_samples
-        avg_dice = metrics['dice'] / epoch_samples # This is Source Dice
+        avg_dice = metrics['dice'] / epoch_samples
         avg_mmd = metrics['mmd'] / epoch_samples
 
         print(f"Train | Loss: {avg_loss:.4f} | Seg: {avg_seg:.4f} | MMD: {avg_mmd:.4e} | SrcDice: {avg_dice:.4f}")
@@ -159,14 +281,18 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
             "lr": optimizer.param_groups[0]['lr']
         })
 
-        # --- VALIDATION PHASE (Target / Cityscapes) ---
-        # Crucial: We validate on the REAL images to see if adaptation worked
+        # --- VALIDATION PHASE (Cityscapes) ---
         model.eval()
         val_metrics = defaultdict(float)
         val_samples = 0
+        
+        # Visualization placeholder
+        example_images = []
+        # Flag to ensure we only save one plot per epoch
+        visualized_batch = False
 
         with torch.no_grad():
-            for inputs, labels in tgt_val_loader:
+            for batch_idx, (inputs, labels) in enumerate(tgt_val_loader):
                 inputs = inputs.to(device)
                 labels = labels.to(device)
 
@@ -174,51 +300,86 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
                 _ = calc_loss(preds, labels, val_metrics)
                 val_samples += inputs.size(0)
 
+                # --- VISUALIZATION LOGIC ---
+                # We visualize the first batch that actually contains cars (labels.sum() > 0)
+                if not visualized_batch and labels.sum() > 0:
+                    save_validation_examples(
+                        inputs=inputs, 
+                        labels=labels, 
+                        preds=preds, 
+                        epoch=epoch, 
+                        save_dir=f"/datafast/105-1/Datasets/INTERNS/anavarror/advanced/mmd_kernel{kernel_type}_lr{optimizer.param_groups[0]['lr']}_lambda{lambda_mmd}_epochs{num_epochs}_batch{src_loader.batch_size}",
+                        num_samples=10
+                    )
+                    visualized_batch = True
+
+                # VISUALIZATION: Save the first batch of images to WandB
+                # Only if the image actually has a car (sum > 0) to avoid black images
+                if len(example_images) < 3 and labels.sum() > 0:
+                    pred_mask = (torch.sigmoid(preds) > 0.5).float()
+                    # Just grab the first image in the batch that has cars
+                    for k in range(inputs.size(0)):
+                        if labels[k].sum() > 0: # Check if GT has a car
+                            example_images.append([
+                                wandb.Image(inputs[k], caption=f"Ep{epoch}_In"),
+                                wandb.Image(labels[k], caption=f"Ep{epoch}_GT"),
+                                wandb.Image(pred_mask[k], caption=f"Ep{epoch}_Pred")
+                            ])
+                            break
+
         val_loss = val_metrics['loss'] / val_samples
-        val_dice = val_metrics['dice'] / val_samples
+        val_dice = val_metrics['dice_loss'] / val_samples 
+        val_bce = val_metrics['bce'] / val_samples        
 
-        print(f"Val   | Tgt Dice: {val_dice:.4f} | Tgt Loss: {val_loss:.4f}")
+        # Calculate standard Dice Score (0 to 1) for readability if you want both
+        print(f"Val   | Tgt Dice Loss: {val_dice:.4f} | Tgt Loss: {val_loss:.4f} | BCE: {val_bce:.4f}")
 
-        wandb.log({
-            "val/target_dice": val_dice,
+        # Log Metrics & Images
+        log_dict = {
+            "val/target_dice_loss": val_dice, 
             "val/target_loss": val_loss,
-        })
+            "val/bce": val_bce,                   
+        }
+        
+        # Add images if we found any good ones
+        if example_images:
+            # Flatten list
+            log_dict["val_examples"] = example_images[0] 
+
+        wandb.log(log_dict)
 
         # --- CHECKPOINTING ---
-        # Save model if Target Dice improves
+        last_path = os.path.join(checkpoint_dir, "checkpoint_last.pth")
+        torch.save({
+            'epoch': epoch,
+            'model_state_dict': model.state_dict(),
+            'optimizer_state_dict': optimizer.state_dict(),
+            'scheduler_state_dict': scheduler.state_dict(),
+            'val_dice': val_dice
+        }, last_path)
+
+        # Save Best
         if val_dice > best_target_dice:
             best_target_dice = val_dice
             best_model_wts = copy.deepcopy(model.state_dict())
-            
-            checkpoint_dir = "Advanced_Machine_learning_Project/checkpoints"
-            os.makedirs(checkpoint_dir, exist_ok=True)
-            save_path = os.path.join(checkpoint_dir, "best_unet_mmd.pth")
-            
-            torch.save(best_model_wts, save_path)
-            
-            # Log to WandB
-            try:
-                artifact = wandb.Artifact('best_unet_mmd', type='model')
-                artifact.add_file(save_path)
-                wandb.log_artifact(artifact)
-            except Exception as e:
-                print(f"WandB artifact log failed (minor): {e}")
+            torch.save(best_model_wts, os.path.join(checkpoint_dir, "best_unet_mmd.pth"))
+            print(f"--> Best model saved: {best_target_dice:.4f}")
 
-            print(f"--> Best model saved with Target Dice: {best_target_dice:.4f}")
+        # Periodic
+        if (epoch + 1) % SAVE_EVERY_N_EPOCHS == 0:
+            periodic_path = os.path.join(checkpoint_dir, f"checkpoint_mmd_ep{epoch+1}.pth")
+            torch.save(model.state_dict(), periodic_path)
 
         scheduler.step()
         elapsed = time.time() - start_time
         print(f"Time: {elapsed//60:.0f}m {elapsed%60:.0f}s")
 
-    print(f'Best Target Dice: {best_target_dice:.4f}')
     model.load_state_dict(best_model_wts)
     return model
 
 
-
-
 def run_unet_mmd(src_loader, tgt_train_loader, tgt_val_loader,
-                 model=None, epochs=25, lr=1e-4, lambda_mmd=0.25):
+                 model=None, epochs=25, lr=1e-4, lambda_mmd=0.25, kernel_type='rbf'):
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     num_classes = 1
@@ -255,24 +416,28 @@ def run_unet_mmd(src_loader, tgt_train_loader, tgt_val_loader,
         optimizer=optimizer,
         scheduler=scheduler,
         lambda_mmd=lambda_mmd,
-        num_epochs=epochs
+        num_epochs=epochs,
+        kernel_type=kernel_type
     )
 
     wandb.finish()
     return model
 
 
-# -----------------------------------------------------------------------------
-# Main Execution
-# -----------------------------------------------------------------------------
+
+
+
+
 if __name__ == "__main__":
     
     # Configuration
     BATCH_SIZE = 8
     EPOCHS = 50
-    LR = 1e-5
-    LAMBDA_MMD = 0.5 # Weight for the adaptation loss
+    LR = 1e-5 # 1e-5
+    LAMBDA_MMD = 0.01 # 0.01 # Weight for the adaptation loss
+    KERNEL_TYPE = 'rbf' # 'rbf', 'linear', 'poly', 'sigmoid'
     NUM_WORKERS = 2  # Set to 0 if debugging on Windows causes issues
+
 
     transform = T.Compose([
         T.Resize((256, 256)), 
@@ -283,8 +448,8 @@ if __name__ == "__main__":
     
     # Use this to learn the 'Task' (What is a car?)
     src_dataset = SegmentationDataset(
-        images_dir='datasets/images',
-        masks_dir='datasets/repro_10k_segmentations/VOC2012/SegmentationObject',
+        images_dir='/datafast/105-1/Datasets/INTERNS/anavarror/advanced/datasets/images',
+        masks_dir='/datafast/105-1/Datasets/INTERNS/anavarror/advanced/datasets/repro_10k_segmentations/VOC2012/SegmentationObject',
         transform=transform
     )
     
@@ -294,15 +459,15 @@ if __name__ == "__main__":
 
     # Use this for MMD alignment (making features look real)
     tgt_train_dataset = UnlabeledImageDataset(
-        images_dir=r"C:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\cityscapes\images\train",
+        images_dir=r"/datafast/105-1/Datasets/INTERNS/anavarror/advanced/images/train",
         transform=transform
     )
     tgt_train_loader = DataLoader(tgt_train_dataset, batch_size=BATCH_SIZE, shuffle=True, num_workers=NUM_WORKERS)
 
     # Use this to measure success.
     tgt_val_dataset = SegmentationDataset(
-        images_dir=r"C:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\cityscapes\images\val",
-        masks_dir=r'C:\Users\ainav\OneDrive\Documents\Uni\4th_year\1st_semester\advanced_ml\project\cityscapes\segmentations_filtered\val',
+        images_dir=r"/datafast/105-1/Datasets/INTERNS/anavarror/advanced/images/val",
+        masks_dir=r'/datafast/105-1/Datasets/INTERNS/anavarror/advanced/segmentations_filtered/val',
         transform=transform
     )
     tgt_val_loader = DataLoader(tgt_val_dataset, batch_size=BATCH_SIZE, shuffle=False, num_workers=NUM_WORKERS)
@@ -316,6 +481,9 @@ if __name__ == "__main__":
     print(f"Target Samples (Adapt): {len(tgt_train_dataset)}")
     print(f"Target Samples (Test):  {len(tgt_val_dataset)}")
 
+    start_training = datetime.datetime.now()
+    print(f'START TIME TRAINING {start_training}')
+
     # Run Training
     run_unet_mmd(
         src_loader=src_loader,
@@ -324,5 +492,9 @@ if __name__ == "__main__":
         model=None,
         epochs=EPOCHS,
         lr=LR,
-        lambda_mmd=LAMBDA_MMD
+        lambda_mmd=LAMBDA_MMD,
+        kernel_type=KERNEL_TYPE,
     )
+
+    finish_training = datetime.datetime.now() - start_training
+    print(f'TOTAL TIME TRAINING {finish_training}')
