@@ -2,6 +2,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 import os
+import numpy as np
 from collections import defaultdict
 import wandb
 import time
@@ -18,7 +19,7 @@ from collections import defaultdict
 import wandb
 import io
 import os
-from torch.utils.data import DataLoader, random_split
+from torch.utils.data import DataLoader, Subset, random_split
 import torchvision.transforms as T
 from dataloader import SegmentationDataset, UnlabeledImageDataset
 
@@ -551,11 +552,11 @@ def train_model_wann(
                 best_loss = avg_loss
                 best_model_wts = copy.deepcopy(seg_model.state_dict())
                 # save artifact
-                save_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_wann2.pth")
+                save_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_wann_weightnet.pth")
                 os.makedirs(os.path.dirname(save_path), exist_ok=True)
                 torch.save(best_model_wts, save_path)
                 artifact = wandb.Artifact('best_unet_wann', type='model')
-                artifact.add_file(save_path, name="best_unet_wann2.pth")
+                artifact.add_file(save_path, name="best_unet_wann_weightnet.pth")
                 wandb.log_artifact(artifact)
 
         scheduler_seg.step()
@@ -632,10 +633,27 @@ if __name__ == "__main__":
     train_loader_s = DataLoader(train_s, batch_size=8, shuffle=True)
     val_loader_s  = DataLoader(val_s, batch_size=8, shuffle=False)
 
+
     dataset_t = UnlabeledImageDataset(
     images_dir="cityscapes/images/train",
     transform=transform)
 
     train_loader_t = DataLoader(dataset_t, batch_size=8, shuffle=True)
 
-    run_wann(train_loader_s, train_loader_t, val_loader_s)
+
+    # # ---- Take 25% of the dataset ----
+    # total_len = len(dataset_t)
+    # subset_len = int(total_len * 0.25)
+
+    # # Randomly choose 25% indices
+    # indices = np.random.choice(total_len, subset_len, replace=False)
+
+    # subset_dataset = Subset(dataset_t, indices)
+
+    # train_loader_t = DataLoader(subset_dataset, batch_size=8, shuffle=True)
+
+    seg_model, weight_net = run_wann(train_loader_s, train_loader_t, val_loader_s)
+
+    os.makedirs("Advanced_Machine_learning_Project/checkpoints", exist_ok=True)
+    torch.save(seg_model.state_dict(), "Advanced_Machine_learning_Project/checkpoints/best_unet_wann_seg_weights.pth")
+    torch.save(weight_net.state_dict(), "Advanced_Machine_learning_Project/checkpoints/best_unet_wann_weightnet_weights.pth")

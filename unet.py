@@ -235,11 +235,11 @@ def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epoch
                 best_loss = avg_loss
                 best_model_wts = copy.deepcopy(model.state_dict())
 
-                checkpoint_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_ft.pth")
+                checkpoint_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_ft_25perc.pth")
                 torch.save(best_model_wts, checkpoint_path)
 
                 artifact = wandb.Artifact('best_unet_model_ft', type='model')
-                artifact.add_file(checkpoint_path, name="best_unet_ft.pth")
+                artifact.add_file(checkpoint_path, name="best_unet_ft_25perc.pth")
                 wandb.log_artifact(artifact)
     
 
