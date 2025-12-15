@@ -120,65 +120,6 @@ def visualize_weightnet_overlay(seg_model, weight_net, dataloader, device=None, 
                 images_shown += 1
 
 
-
-# # Visualize
-# inputs, labels = next(iter(test_loader))
-# logits, _ = seg_model(inputs.to(device))
-# preds = torch.sigmoid(logits).cpu()
-
-# plt.subplot(1,3,1); plt.imshow(inputs[0].permute(1,2,0)); plt.title("Image")
-# plt.subplot(1,3,2); plt.imshow(labels[0,0]); plt.title("GT Mask")
-# plt.subplot(1,3,3); plt.imshow(preds[0,0]>0.1); plt.title("Pred Mask")
-# plt.savefig("example_prediction_wann_weightClamp.png")
-# print("Saved plot")
-
-
-# # Directory to save results
-# save_dir = "examples_wann_weightClamp"
-# os.makedirs(save_dir, exist_ok=True)
-
-# # Visualize 10 samples
-# num_examples = 10
-
-# # Get an iterator over the test loader
-# test_iter = iter(test_loader)
-
-# for i in range(num_examples):
-#     try:
-#         inputs, labels = next(test_iter)
-#     except StopIteration:
-#         print("Reached end of test loader before 10 samples.")
-#         break
-
-#     # Run model
-#     logits, _ = seg_model(inputs.to(device))
-#     preds = torch.sigmoid(logits).cpu()
-
-#     # Create figure
-#     plt.figure(figsize=(12, 4))
-
-#     plt.subplot(1, 3, 1)
-#     plt.imshow(inputs[0].permute(1, 2, 0))
-#     plt.title("Image")
-#     plt.axis("off")
-
-#     plt.subplot(1, 3, 2)
-#     plt.imshow(labels[0, 0])
-#     plt.title("GT Mask")
-#     plt.axis("off")
-
-#     plt.subplot(1, 3, 3)
-#     plt.imshow((preds[0, 0] > 0.1))
-#     plt.title("Pred Mask")
-#     plt.axis("off")
-
-#     # Save image
-#     save_path = os.path.join(save_dir, f"prediction_{i+1}.png")
-#     plt.savefig(save_path, bbox_inches="tight")
-#     plt.close()
-
-#     print(f"Saved {save_path}")
-
 def visualize_images(seg_model, test_loader, save_dir):
     num_examples = 10
 
@@ -251,26 +192,9 @@ test_loader = DataLoader(test_dataset, batch_size=8, shuffle=False)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 num_class = 1  # same as during training
 
-
-# # 1. Instantiate the model
-# seg_model = UNet(num_class, return_features=True)
-
-# # 2. Load the checkpoint
-# checkpoint_path = "checkpoints/best_unet_ft_25perc.pth"
-# state_dict = torch.load(checkpoint_path, map_location=device)
-# seg_model.load_state_dict(state_dict)
-
-# # 3. Move to device
-# seg_model = seg_model.to(device)
-# seg_model.eval()
-
-# # Load test set
-# avg_dice, avg_bce = evaluate(seg_model, test_loader)
-
 # Directory to save results
 save_dir = "examples_fda"
 os.makedirs(save_dir, exist_ok=True)
-
 
 # Load segmentation model
 num_class = 1
@@ -279,7 +203,7 @@ seg_model.load_state_dict(torch.load("checkpoints/fda_v16.pth", map_location=dev
 seg_model.to(device)
 seg_model.eval()
 
-# Load WeightNet
+# Load WeightNet (for WANN)
 # weight_net = WeightNet(in_channels=1024, mid_channels=256)
 # weight_net.load_state_dict(torch.load("checkpoints/best_fda.pth", map_location=device))
 # weight_net.to(device)
@@ -290,5 +214,5 @@ avg_dice, avg_bce = evaluate(seg_model, test_loader)
 
 visualize_images(seg_model, test_loader, save_dir)
 
-# Visualize overlays
+# Visualize overlays (for WANN)
 # visualize_weightnet_overlay(seg_model, weight_net, train_loader, device=device, num_images=10, alpha=0.5, save_dir=save_dir)

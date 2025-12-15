@@ -111,8 +111,6 @@ transform = T.Compose([
 ])
 
 
-
-
 # Initialize model
 # model = UNet(num_classes, return_features=True).to(device)
 

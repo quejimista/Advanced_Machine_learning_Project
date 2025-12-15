@@ -137,6 +137,36 @@ class UNet(nn.Module):
             return out, features
         return out
 
+# ----- modify UNet to return bottleneck feature for WANN -----
+class UNetWithFeat(UNet):
+    """
+    Reuse your UNet architecture but return bottleneck features (before middle -> or after middle_conv)
+    We'll override forward to also return the bottleneck feature map.
+    """
+    def forward(self, x: torch.Tensor, return_feat=False):
+        pass_through = []
+        # Contracting path
+        for i in range(len(self.down_conv)):
+            x = self.down_conv[i](x)
+            pass_through.append(x)
+            x = self.down_sample[i](x)
+
+        # middle_conv: this is our bottleneck feature
+        x = self.middle_conv(x)
+        feat_bottleneck = x  # low-res feature used by WeightNet
+
+        # Expansive path
+        for i in range(len(self.up_conv)):
+            x = self.up_sample[i](x)
+            x = self.concat[i](x, pass_through.pop())
+            x = self.up_conv[i](x)
+
+        out = self.final_conv(x)
+        if return_feat:
+            return out, feat_bottleneck
+        else:
+            return out
+        
 
 # TRAINING AND INFERENCE
 def dice_loss(pred, target, smooth=1.):
@@ -172,15 +202,6 @@ def print_metrics(metrics, epoch_samples, phase):
 
     print("{}: {}".format(phase, ", ".join(outputs)))
 
-
-
-import torch
-import torch.nn.functional as F
-import torch.optim as optim
-from torch.optim import lr_scheduler
-from collections import defaultdict
-import copy
-import time
 
 def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epochs=25):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")

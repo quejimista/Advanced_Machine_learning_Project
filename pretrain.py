@@ -22,7 +22,6 @@ for images, masks in loader:
     print(images.shape, masks.shape) #should be images:(batch_size, 3, 256, 256), mask:(batch_size, 1, 256, 256)
     break
          
-# loader.visualize_samples(loader, num_samples=4)
 
 # train/val split ratio
 val_ratio = 0.2   # 20% validation
@@ -34,6 +33,5 @@ train_dataset, val_dataset = random_split(dataset, [train_size, val_size])
 # DataLoaders
 train_loader = DataLoader(train_dataset, batch_size=8, shuffle=True)
 val_loader   = DataLoader(val_dataset, batch_size=8, shuffle=False)
-
 
 run_unet(train_loader=train_loader, val_loader=val_loader, epochs=50)
