@@ -59,7 +59,7 @@ Our experiments yielded a clear distinction between global alignment methods and
 * Python 3.8+
 * PyTorch
 * Torchvision
-* Numpy, Matplotlib, Scikit-learn
+* Numpy, Matplotlib
 
 ### Installation
 ```bash
