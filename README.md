@@ -91,7 +91,7 @@ python unet_finetuning.py
 python wann.py
 
 # For running the CORAL technique
-python domain_adaptation.py
+python coral.py
 
 # For running the MMD technique
 python mmd.py
