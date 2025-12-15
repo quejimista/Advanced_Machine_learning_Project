@@ -26,57 +26,69 @@ import wandb
 #it is meant to be used after global pooling i believe, so for example when shape is (8, 128)
 #because calculating the covariance with matrix shape (batch, channels, width, height) is VERY expensive
 
+import torch
+import torch.nn as nn
+
 class CoralLoss(nn.Module):
-    def __init__(self):
+    def __init__(self, scale=1.0):
+        """
+        scale: optional factor to bring CORAL loss to comparable magnitude with task loss
+        """
         super().__init__()
+        # self.scale = scale
+
 
     def forward(self, f_source: torch.Tensor, f_target: torch.Tensor):
         """
         f_source, f_target: feature maps from U-Net [B, C, H, W]
-        We treat every pixel as a sample to compute the covariance of the Channels (C).
         """
-        #ensure inputs are on the same device
         assert f_source.device == f_target.device, "Features must be on the same device"
-        
-        # 1. Reshape to [N, C] where N = Batch * Height * Width
-        # This treats every pixel as an independent sample for the covariance
-        b, c, h, w = f_source.shape
-        
-        # [B, C, H, W] -> [B, H, W, C] -> [B*H*W, C]
-        f_source = f_source.permute(0, 2, 3, 1).reshape(-1, c)
-        f_target = f_target.permute(0, 2, 3, 1).reshape(-1, c)
 
-        # 2. Compute Covariance (CORAL)
-        # resulting covariance matrices will be [C, C] (Small and fast)
+        # ---- 1. Global Average Pooling ----
+        # [B, C, H, W] -> [B, C]
+        f_source = f_source.mean(dim=[2, 3])
+        f_target = f_target.mean(dim=[2, 3])
+
+        # ---- 2. Normalize per channel ----
+        #f_source = (f_source - f_source.mean(dim=0, keepdim=True)) / (f_source.std(dim=0, keepdim=True) + 1e-6)
+        #f_target = (f_target - f_target.mean(dim=0, keepdim=True)) / (f_target.std(dim=0, keepdim=True) + 1e-6)
+
+
+        # f_source = f_source * 100
+        # f_target = f_target * 100 #no need anymore since I solved the problem with the relus
+        # ---- 3. Compute covariance ----
         cov_s = self.compute_covariance(f_source)
         cov_t = self.compute_covariance(f_target)
+        
 
-        # 3. Frobenius Norm Loss
-        # The factor 4*d*d is standard scaling from Deep CORAL paper
-        d = c 
+        # ---- 4. Frobenius norm ----
+        d = f_source.size(1)  #feature dimension (d)
         diff = cov_s - cov_t
-        # loss = torch.norm(diff, p="fro")**2 / (4 * d * d) #dividing by 4*d*d makes the loss very small
-        loss = torch.norm(diff, p="fro")**2 
+        #loss = torch.norm(diff, p='fro')**2 / (4 * d * d)
+        loss = torch.norm(diff, p='fro')**2
+        
 
+        #optional scaling
+        # loss = loss * self.scale
 
         return loss
 
     def compute_covariance(self, features):
         """
-        Computes covariance of a [N, C] matrix.
+        Computes covariance of a [B, C] matrix.
         Returns [C, C] matrix.
         """
-        n = features.size(0)  # Number of samples (pixels)
-        
-        # Center the features
+
+        #features_transposed: [C, B]
+        #features = [B, C]
+        # result = [C, C]
+        n = features.size(0)
         mean_features = torch.mean(features, dim=0, keepdim=True)
         features_centered = features - mean_features
-
-        # Compute covariance: (X_centered.T @ X_centered) / (N - 1)
-        # Shape: [C, N] @ [N, C] -> [C, C]
         covariance = (features_centered.t() @ features_centered) / (n - 1)
-        
         return covariance
+
+
 # f_s = torch.randn(8, 128) #example source batch
 # f_t = torch.randn(8, 128) #example target batch
 
@@ -94,7 +106,7 @@ from dataloader import SegmentationDataset
 
 # Cityscapes dataset
 transform = T.Compose([
-    T.Resize((256, 256)), #resize to 256x256
+    T.Resize((128, 128)), #resize
     T.ToTensor()
 ])
 
@@ -120,7 +132,8 @@ def train_model_coral(model, src_loader, tgt_loader, val_loader,
     best_model_wts = copy.deepcopy(model.state_dict())
     best_loss = float('inf')
 
-    #iterators to sync source and target
+    #iterators to sync source and target, this way it doesnt end when one ends.
+    #no worries if they have different lengths
     def cycle(loader):
         while True:
             for batch in loader:
@@ -128,8 +141,16 @@ def train_model_coral(model, src_loader, tgt_loader, val_loader,
 
     src_iter = cycle(src_loader)
     tgt_iter = cycle(tgt_loader)
+    target_lambda = lambda_coral
 
     for epoch in range(num_epochs):
+        if epoch < 5:
+            current_lambda = 0
+            phase_name = "WARMING UP"
+        else:
+            current_lambda = target_lambda
+            phase_name = "ADAPTATION"
+        print(f'\nEpoch {epoch}/{num_epochs-1} | Phase: {phase_name} | Lambda: {current_lambda}')
         print(f'Epoch {epoch}/{num_epochs-1}')
         print('-' * 20)
         start_time = time.time()
@@ -156,22 +177,27 @@ def train_model_coral(model, src_loader, tgt_loader, val_loader,
             optimizer.zero_grad()
 
             # ---- Forward SOURCE ----
-            preds_s, feats_s = model(inputs_s)
+            preds_s, feats_dict_s = model(inputs_s)
 
             # CE + DICE loss
-            seg_loss = calc_loss(preds_s, labels_s, metrics)
+            seg_loss = calc_loss(preds_s, labels_s, metrics,bce_weight=0.1)
 
             # ---- Forward TARGET ----
-            _, feats_t = model(inputs_t)
-
+            _, feats_dict_t = model(inputs_t)
+            total_coral_loss = 0.0
+            for key in feats_dict_s:
+                #compute CORAL for each layer indepently
+                layer_loss = criterion(feats_dict_s[key], feats_dict_t[key])
+                total_coral_loss += layer_loss
             # CORAL loss
-            c_loss = criterion(feats_s, feats_t)
+            
             batch_size = inputs_s.size(0)
-            metrics['coral'] += c_loss.item() * batch_size
-            metrics['loss'] += lambda_coral * c_loss.item() * batch_size
+            metrics['coral'] += total_coral_loss.item() * batch_size
+            weighted_coral = current_lambda * total_coral_loss
+            metrics['loss'] += weighted_coral.item() * batch_size
 
             # ---- Combined loss ----
-            loss = seg_loss + lambda_coral * c_loss
+            loss = seg_loss + weighted_coral
 
             # ---- Backprop ----
             loss.backward()
@@ -179,23 +205,25 @@ def train_model_coral(model, src_loader, tgt_loader, val_loader,
 
             epoch_samples += inputs_s.size(0)
             if i % 20 == 0:
-                print(f"Epoch {epoch}: Batch {i} | Loss: {loss.item():.4f} | Seg Loss: {seg_loss.item():.4f} | CORAL Loss: {c_loss.item():.4e}")
+                print(f"Epoch {epoch}: Batch {i} | Loss: {loss.item():.4f} | Seg: {seg_loss.item():.4f} | Coral(W): {weighted_coral.item():.4e} | Coral(Raw): {total_coral_loss.item():.4e}")
 
         #average metrics
-        avg_loss = metrics['loss'] / epoch_samples
+        avg_total_loss = metrics['loss'] / epoch_samples
         avg_bce = metrics['bce'] / epoch_samples
         avg_dice = metrics['dice'] / epoch_samples
-        avg_coral = metrics['coral'] / epoch_samples
+        avg_coral_total = metrics['coral'] / epoch_samples
 
-        print(f"train - loss: {avg_loss:.4f}, bce: {avg_bce:.4f}, dice: {avg_dice:.4f}, coral: {avg_coral:.4e}")
+        print(f"\nTRAIN SUMMARY EP {epoch}: Loss: {avg_total_loss:.4f} | BCE: {avg_bce:.4f} | DiceLoss: {avg_dice:.4f} | RawCoral: {avg_coral_total:.4e}")
 
         wandb.log({
-            "train/loss": avg_loss,
+            "train/loss": avg_total_loss,
             "train/bce": avg_bce,
             "train/dice": avg_dice,
+            "train/coral_raw": avg_coral_total,
+            "train/coral_weighted": weighted_coral,
+            "train/lambda": current_lambda,
             "epoch": epoch,
-            "lr": optimizer.param_groups[0]['lr'],
-            "train/coral": avg_coral,
+            "lr": optimizer.param_groups[0]['lr']
         })
 
         #val phase
@@ -207,24 +235,27 @@ def train_model_coral(model, src_loader, tgt_loader, val_loader,
             for inputs, labels in val_loader:
                 inputs = inputs.to(device)
                 labels = labels.to(device)
-
-                preds, _ = model(inputs)
-                v_loss = calc_loss(preds, labels, val_metrics)
-
+                out = model(inputs)
+                if isinstance(out, tuple): 
+                    preds = out[0]
+                else: 
+                    preds = out
+                calc_loss(preds, labels, val_metrics) #no need to asign because its a dict passed as reference, no need to get it as computational graph
                 val_samples += inputs.size(0)
 
         val_loss = val_metrics['loss'] / val_samples
         val_bce = val_metrics['bce'] / val_samples
         val_dice = val_metrics['dice'] / val_samples
-        val_coral = val_metrics['coral'] / val_samples
+        # val_coral = val_metrics['coral'] / val_samples
 
-        print(f"val   - loss: {val_loss:.4f}, bce: {val_bce:.4f}, dice: {val_dice:.4f}, coral: {val_coral:.4f}")
+        print(f"VAL SUMMARY   EP {epoch}: Loss: {val_loss:.4f} | DiceLoss: {val_dice:.4f}")
+        print("-" * 80)
 
         wandb.log({
             "val/loss": val_loss,
             "val/bce": val_bce,
             "val/dice": val_dice,
-            "val/coral": val_coral,
+            # "val/coral": val_coral, #no such thing as val coral loss i think
         })
 
         # Save best model
@@ -257,9 +288,11 @@ def run_unet_coral(src_loader, tgt_train_loader, val_loader,
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     num_classes = 1
 
+    run_name = f"Coral_L{lambda_coral}_lr{lr}_BS{src_loader.batch_size}"
     wandb.init(
         project="sim10k_unet_segmentation_coral",
         entity="advancedML_Project",
+        name=run_name,
         config={
             "epochs": epochs,
             "batch_size": src_loader.batch_size,
@@ -302,8 +335,8 @@ if __name__ == "__main__":
 
 
     tgt_dataset = SegmentationDataset(
-    images_dir='../cityscapes/images/train',
-    masks_dir='../cityscapes/segmentations_filtered/train',
+    images_dir='datasets/CITYSCAPES/images/train',
+    masks_dir='datasets/CITYSCAPES/segmentations_filtered/train',
     transform=transform
     )
 
@@ -317,14 +350,14 @@ if __name__ == "__main__":
     val_ratio = 0.2   # 20% validation
     train_size = int(len(tgt_dataset) * (1 - val_ratio))
     val_size   = len(tgt_dataset) - train_size
-    LAMBDA = 1e9
+    LAMBDA = 200
 
     tgt_train_dataset, tgt_val_dataset = random_split(tgt_dataset, [train_size, val_size])
 
     # DataLoaders
-    src_loader = DataLoader(src_dataset, batch_size=8, shuffle=True, num_workers = 4)
-    tgt_train_loader = DataLoader(tgt_train_dataset, batch_size=8, shuffle=True, num_workers = 4)
-    tgt_val_loader= DataLoader(tgt_val_dataset, batch_size=8, shuffle=False, num_workers = 4)
+    src_loader = DataLoader(src_dataset, batch_size=32, shuffle=True, num_workers = 4)
+    tgt_train_loader = DataLoader(tgt_train_dataset, batch_size=32, shuffle=True, num_workers = 4)
+    tgt_val_loader= DataLoader(tgt_val_dataset, batch_size=32, shuffle=False, num_workers = 4)
     criterion = CoralLoss()
 
     # Val and test or only val??
@@ -337,6 +370,6 @@ if __name__ == "__main__":
                 val_loader=tgt_val_loader,
                 model=None,
                 epochs=50,
-                lr=1e-5,
+                lr=1e-4,
                 lambda_coral=LAMBDA)
 
