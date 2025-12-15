@@ -33,7 +33,7 @@ def evaluate(seg_model, test_loader):
 
             # forward pass
             # logits, _ = seg_model(inputs, return_feat=True)
-            logits, _ = seg_model(inputs)
+            logits = seg_model(inputs)
             probs = torch.sigmoid(logits)
 
             # BCE loss
@@ -179,7 +179,7 @@ def visualize_weightnet_overlay(seg_model, weight_net, dataloader, device=None, 
 
 #     print(f"Saved {save_path}")
 
-def visualize_images(test_loader, save_dir):
+def visualize_images(seg_model, test_loader, save_dir):
     num_examples = 10
 
     test_iter = iter(test_loader)
@@ -194,7 +194,7 @@ def visualize_images(test_loader, save_dir):
             print("Reached end of test loader before 10 samples.")
             break
 
-        logits, _ = seg_model(inputs.to(device))
+        logits = seg_model(inputs.to(device))
         preds = torch.sigmoid(logits).cpu()
 
         # --- IMAGE ---
@@ -216,7 +216,7 @@ def visualize_images(test_loader, save_dir):
         plt.axis("off")
 
     # Save combined figure
-    save_path = os.path.join(save_dir, "combined_10_examples.png")
+    save_path = os.path.join(save_dir, "combined_10_examples_v16.png")
     plt.tight_layout()
     plt.savefig(save_path, dpi=150)
     plt.close()
@@ -268,25 +268,27 @@ num_class = 1  # same as during training
 # avg_dice, avg_bce = evaluate(seg_model, test_loader)
 
 # Directory to save results
-save_dir = "examples_wann_weightnet_overlay"
+save_dir = "examples_fda"
 os.makedirs(save_dir, exist_ok=True)
 
 
 # Load segmentation model
 num_class = 1
-seg_model = UNetWithFeat(num_class)
-seg_model.load_state_dict(torch.load("checkpoints/best_unet_wann_seg_weights.pth", map_location=device))
+seg_model = UNet(num_class)
+seg_model.load_state_dict(torch.load("checkpoints/fda_v16.pth", map_location=device))
 seg_model.to(device)
 seg_model.eval()
 
 # Load WeightNet
-weight_net = WeightNet(in_channels=1024, mid_channels=256)
-weight_net.load_state_dict(torch.load("checkpoints/best_unet_wann_weightnet_weights.pth", map_location=device))
-weight_net.to(device)
-weight_net.eval()
+# weight_net = WeightNet(in_channels=1024, mid_channels=256)
+# weight_net.load_state_dict(torch.load("checkpoints/best_fda.pth", map_location=device))
+# weight_net.to(device)
+# weight_net.eval()
 
 # Evaluate
 avg_dice, avg_bce = evaluate(seg_model, test_loader)
 
+visualize_images(seg_model, test_loader, save_dir)
+
 # Visualize overlays
-visualize_weightnet_overlay(seg_model, weight_net, train_loader, device=device, num_images=10, alpha=0.5, save_dir=save_dir)
+# visualize_weightnet_overlay(seg_model, weight_net, train_loader, device=device, num_images=10, alpha=0.5, save_dir=save_dir)

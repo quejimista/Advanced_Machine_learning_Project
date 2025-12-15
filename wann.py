@@ -263,7 +263,7 @@ def train_model(model, train_loader, val_loader, optimizer, scheduler, num_epoch
     return model
 
 
-def run_unet(train_loader, val_loader, model=None, epochs=25, lr=1e-4):
+def run_unet(train_loader, val_loader, model=None, epochs=25, lr=1e-5):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     num_class = 1
 
@@ -478,7 +478,7 @@ def train_model_wann(
                 # compute weight map for source (upsampled to labels size)
                 H_out, W_out = labels_s.shape[2], labels_s.shape[3]
                 weights_s = weight_net(feat_b, out_size=(H_out, W_out))  # (B,1,H,W)
-                weights_s = torch.clamp(weights_s, min=0.2, max=0.9)
+                weights_s = torch.clamp(weights_s, min=0.3, max=0.8)
 
                 # MONITOR WEIGHTS
                 if phase=='train' and epoch % 5 == 0:
@@ -552,11 +552,11 @@ def train_model_wann(
                 best_loss = avg_loss
                 best_model_wts = copy.deepcopy(seg_model.state_dict())
                 # save artifact
-                save_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_wann_weightnet.pth")
+                save_path = os.path.join("Advanced_Machine_learning_Project/checkpoints", "best_unet_wann5.pth")
                 os.makedirs(os.path.dirname(save_path), exist_ok=True)
                 torch.save(best_model_wts, save_path)
                 artifact = wandb.Artifact('best_unet_wann', type='model')
-                artifact.add_file(save_path, name="best_unet_wann_weightnet.pth")
+                artifact.add_file(save_path, name="best_unet_wann5.pth")
                 wandb.log_artifact(artifact)
 
         scheduler_seg.step()
@@ -655,5 +655,5 @@ if __name__ == "__main__":
     seg_model, weight_net = run_wann(train_loader_s, train_loader_t, val_loader_s)
 
     os.makedirs("Advanced_Machine_learning_Project/checkpoints", exist_ok=True)
-    torch.save(seg_model.state_dict(), "Advanced_Machine_learning_Project/checkpoints/best_unet_wann_seg_weights.pth")
-    torch.save(weight_net.state_dict(), "Advanced_Machine_learning_Project/checkpoints/best_unet_wann_weightnet_weights.pth")
+    torch.save(seg_model.state_dict(), "Advanced_Machine_learning_Project/checkpoints/best_unet_wann_seg_weights5.pth")
+    torch.save(weight_net.state_dict(), "Advanced_Machine_learning_Project/checkpoints/best_unet_wann_weightnet_weights5.pth")
