@@ -1,7 +1,7 @@
 # Advanced_Machine_learning_Project
 # Sim-to-Real Domain Adaptation for Car Segmentation
 
-![Group PI Logo](path/to/logo.png) **Group PI** | Computer Vision Project
+<img src="https://stickwithfinn.com/cdn/shop/files/ppp-OB-0254.webp?v=1707430766" width="10%"> **Group PI** | Advanced Machine Learning Project
 
 ## 📋 Overview
 
