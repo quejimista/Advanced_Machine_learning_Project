@@ -63,6 +63,4 @@ Our experiments yielded a clear distinction between global alignment methods and
 
 ### Installation
 ```bash
-git clone [[https://github.com/GroupPI/sim-to-real-segmentation.git](https://github.com/GroupPI/sim-to-real-segmentation.git](https://github.com/quejimista/Advanced_Machine_learning_Project.git))
-cd sim-to-real-segmentation
-pip install -r requirements.txt
+git clone https://github.com/quejimista/Advanced_Machine_learning_Project.git
