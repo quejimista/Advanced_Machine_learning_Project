@@ -61,6 +61,83 @@ Our experiments yielded a clear distinction between global alignment methods and
 * Torchvision
 * Numpy, Matplotlib
 
-### Installation
+
+### How To Use
+To clone and run this project, you will need Git and Conda installed on your computer.
+An alternative of conda is have installed the packages on the environment.yml file.
+
+If you have Conda installed, from your command line write the following instructions to create an environment with all the dependencies and then activate it:
+
 ```bash
-git clone https://github.com/quejimista/Advanced_Machine_learning_Project.git
+# Clone this repository
+$ git clone https://github.com/quejimista/Advanced_Machine_learning_Project.git
+
+# Go into the repository
+$ cd Advanced_Machine_learning_Project
+
+# Creating the environment with the provided environment.yml file
+$ conda env create --file environment.yml
+
+# Activating the environment
+$ conda activate advanced_ml_project
+
+# For running the model in training data
+python main.py
+
+# For running the baseline fine-tuning
+python unet_finetuning.py
+
+# For running the WANN technique
+python wann.py
+
+# For running the CORAL technique
+python domain_adaptation.py
+
+# For running the MMD technique
+python mmd.py
+
+# For running FDA technique 
+python fda.py
+```
+
+If you have trouble activating the environment and the error that shows up says something like:
+
+-  Your shell has not been properly configured to use 'conda activate'
+
+Do this instructions in the terminal:
+```bash
+# To know which type of shell you have 
+$ echo $SHELL
+
+# IF the output of the command above is for example: /bin/bash  
+
+# To initialize the shell 
+$ conda init bash
+
+# To activate the environment
+$ conda activate projectDL
+```
+
+If you are in Visual Studio Code, you would have to select the interpreter manually. To select the interpreter of the environment, press 'Ctrl+Shift+P', search 'Python: Select interpreter' and click on the environment interpreter.
+If you can't see the interpreter, in the terminal write
+```
+which python
+```
+Copy the path that output. Press again 'Ctrl+Shift+P', press in 'Enter interpreter path' and paste the path you have copied before.
+
+
+
+In case that you can't see all the branches, run the command:
+```bash
+git fetch --all
+```
+
+
+## Contributors
+Iván Martín  Campoy -- ivan.martinca@autonoma.cat
+Amelia Gómez Grabowska -- Amelina.GomezGr@autonoma.cat
+Aina Navarro Rafols -- Aina.NavarroR@autonoma.cat
+
+Advanced Machine Learning
+Degree in Artificial Intelligence
+UAB, 2025-26
