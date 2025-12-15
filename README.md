@@ -132,11 +132,13 @@ In case that you can't see all the branches, run the command:
 git fetch --all
 ```
 
+## 👥 Authors
 
-## Contributors
-Iván Martín  Campoy -- ivan.martinca@autonoma.cat
-Amelia Gómez Grabowska -- Amelina.GomezGr@autonoma.cat
-Aina Navarro Rafols -- Aina.NavarroR@autonoma.cat
+| Name | Role | GitHub |
+| :--- | :--- | :--- |
+| **Ivan Martin** | Team Member | [@quejimista](https://github.com/quejimista) |
+| **Aina Navarro** | Team Member | [@Aiinins06](https://github.com/Aiinins06) |
+| **Amelia Gómez** | Team Member | [@ameliagmz](https://github.com/ameliagmz) |
 
 Advanced Machine Learning
 Degree in Artificial Intelligence
