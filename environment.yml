@@ -1,0 +1,19 @@
+name: advanced_ml_project
+channels:
+  - pytorch
+  - nvidia
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - pytorch
+  - torchvision
+  - pytorch-cuda=12.1
+  - numpy
+  - matplotlib
+  - pillow
+  - pip:
+    - wandb             
+    - tqdm            
+    - scikit-learn     
+    - ipykernel    

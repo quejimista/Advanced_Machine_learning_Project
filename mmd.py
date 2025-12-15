@@ -20,7 +20,6 @@ import wandb
 import torch.nn.functional as F
 import matplotlib.pyplot as plt
 
-
 from unet import UNet
 from dataloader import SegmentationDataset, UnlabeledImageDataset
 
@@ -47,6 +46,7 @@ def calc_loss(pred, target, metrics, bce_weight=0.5):
     metrics['bce'] += bce.data * target.size(0)
     metrics['dice_loss'] += dice.data * target.size(0)
     metrics['loss'] += loss.data * target.size(0)
+    metrics['dice'] += (1 - dice.data) * target.size(0)
 
     return loss
 
@@ -158,8 +158,50 @@ class MMDLoss(nn.Module):
         total = torch.cat([source, target], dim=0)
         # Sigmoid/Tanh kernel: tanh(alpha * (X @ Y.T) + c)
         return torch.tanh(self.poly_alpha * torch.mm(total, total.t()) + self.poly_c)
-
+    
     def forward(self, source_features, target_features):
+        # source_features shape: [B, C, H, W]
+        
+        if len(source_features.shape) == 4:
+            # ALTERNATIVE TO GAP: Adaptive Pooling (4x4 grid)
+            pool_size = (4, 4) 
+            source_features = nn.functional.adaptive_avg_pool2d(source_features, pool_size)
+            target_features = nn.functional.adaptive_avg_pool2d(target_features, pool_size)
+            
+            # Flatten spatial dimensions into the batch dimension
+            b, c, h, w = source_features.shape
+            source_features = source_features.view(b, c, -1).permute(0, 2, 1).reshape(-1, c)
+            target_features = target_features.view(b, c, -1).permute(0, 2, 1).reshape(-1, c)
+
+        # Feature normalization
+        source_features = nn.functional.layer_norm(source_features, source_features.shape[1:])
+        target_features = nn.functional.layer_norm(target_features, target_features.shape[1:])
+      
+        # The rest of the calculation uses the inflated batch size (B * 16)
+        batch_size = source_features.size(0) 
+        
+        # Kernel Selection
+        if self.kernel_type == 'rbf':
+            kernels = self.gaussian_kernel(source_features, target_features)
+        elif self.kernel_type == 'linear':
+            kernels = self.linear_kernel(source_features, target_features)
+        elif self.kernel_type == 'poly':
+            kernels = self.polynomial_kernel(source_features, target_features)
+        elif self.kernel_type == 'sigmoid':
+            kernels = self.sigmoid_kernel(source_features, target_features)
+        else:
+            raise ValueError(f"Undefined kernel type: {self.kernel_type}")
+        
+        XX = kernels[:batch_size, :batch_size]
+        YY = kernels[batch_size:, batch_size:]
+        XY = kernels[:batch_size, batch_size:]
+        YX = kernels[batch_size:, :batch_size]
+        
+        loss = torch.mean(XX) + torch.mean(YY) - torch.mean(XY) - torch.mean(YX)
+
+        return loss
+
+    def previous_forward(self, source_features, target_features):
         # Global Average Pooling: (B, C, H, W) -> (B, C)
         if len(source_features.shape) == 4:
             source_features = source_features.mean(dim=[2, 3])
@@ -205,6 +247,7 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
     checkpoint_dir = "/datafast/105-1/Datasets/INTERNS/anavarror/advanced/checkpoints"
     os.makedirs(checkpoint_dir, exist_ok=True)
     SAVE_EVERY_N_EPOCHS = 10
+    initial_lr = optimizer.param_groups[0]['lr']
 
     mmd_criterion = MMDLoss(kernel_type=kernel_type, kernel_mul=2.0, kernel_num=5, fix_sigma=None, 
                  poly_degree=2, poly_alpha=1.0, poly_c=1.0)
@@ -222,6 +265,11 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
         metrics = defaultdict(float)
         epoch_samples = 0
         target_iter = iter(tgt_train_loader)
+        
+
+        # Flag to save train images only once per epoch
+        train_visualized = False
+
 
         for i, (inputs_s, labels_s) in enumerate(src_loader):
             inputs_s = inputs_s.to(device)
@@ -256,6 +304,17 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
             # doing backpropagation
             total_loss.backward()
             optimizer.step()
+
+
+            if not train_visualized:
+                save_validation_examples(
+                    inputs=inputs_s, 
+                    labels=labels_s, 
+                    preds=preds_s, 
+                    epoch=epoch, 
+                    save_dir=os.path.join(f"/datafast/105-1/Datasets/INTERNS/anavarror/advanced/mmd_{kernel_type}_lr{initial_lr}_lambda{lambda_mmd}_epochs{num_epochs}_batch{src_loader.batch_size}", "train_source") 
+                )
+                train_visualized = True
 
             # saving the metrics for the epoch
             batch_size = inputs_s.size(0)
@@ -308,7 +367,7 @@ def train_model_mmd(model, src_loader, tgt_train_loader, tgt_val_loader,
                         labels=labels, 
                         preds=preds, 
                         epoch=epoch, 
-                        save_dir=f"/datafast/105-1/Datasets/INTERNS/anavarror/advanced/mmd_kernel{kernel_type}_lr{optimizer.param_groups[0]['lr']}_lambda{lambda_mmd}_epochs{num_epochs}_batch{src_loader.batch_size}",
+                        save_dir=os.path.join(f"/datafast/105-1/Datasets/INTERNS/anavarror/advanced/mmd_{kernel_type}_lr{initial_lr}_lambda{lambda_mmd}_epochs{num_epochs}_batch{src_loader.batch_size}", "val_source"),
                         num_samples=10
                     )
                     visualized_batch = True
@@ -387,7 +446,7 @@ def run_unet_mmd(src_loader, tgt_train_loader, tgt_val_loader,
     wandb.init(
         project="sim10k_unet_segmentation_mmd",
         entity="advancedML_Project",
-        name=f"mmd_lr{lr}_lambda{lambda_mmd}_batch{src_loader.batch_size}_epochs{epochs}",
+        name=f"mmd_trying_batch_{kernel_type}_lr{lr}_lambda{lambda_mmd}_batch{src_loader.batch_size}_epochs{epochs}",
         config={
             "method": "MMD",
             "epochs": epochs,
@@ -433,8 +492,8 @@ if __name__ == "__main__":
     # Configuration
     BATCH_SIZE = 8
     EPOCHS = 50
-    LR = 1e-5 # 1e-5
-    LAMBDA_MMD = 0.01 # 0.01 # Weight for the adaptation loss
+    LR = 1e-4 # 1e-5
+    LAMBDA_MMD = 0.5 # 0.01 # Weight for the adaptation loss
     KERNEL_TYPE = 'rbf' # 'rbf', 'linear', 'poly', 'sigmoid'
     NUM_WORKERS = 2  # Set to 0 if debugging on Windows causes issues
 
