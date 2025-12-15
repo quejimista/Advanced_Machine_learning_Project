@@ -35,7 +35,7 @@ Aligns the second-order statistics (covariance) of the source and target feature
 
 #### 3. MMD (Maximum Mean Discrepancy)
 Minimizes the distance between the source and target distributions in a reproducing kernel Hilbert space.
-* **Experimentation:** Tested Linear, Polynomial, and Gaussian kernels.
+* **Experimentation:** Tested Linear, Polynomial, Sigmoid and Gaussian kernels.
 * **Spatial Awareness:** Moved from Global Average Pooling (GAP) to **Adaptive Average Pooling (AAP)** (4x4 grids) to try to preserve spatial structure during alignment.
 
 #### 4. FDA (Fourier Domain Adaptation)
